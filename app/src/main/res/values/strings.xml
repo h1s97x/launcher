@@ -65,7 +65,7 @@
     <string name="settings_privacy_title">隐私说明</string>
     <string name="settings_privacy_body">本应用完全离线运行，不申请网络权限，不收集、不上传任何数据；仅读取本机已安装应用列表与图标用于展示，启动次数与最近启动时间只保存在本机。</string>
     <string name="settings_permission_title">权限说明</string>
-    <string name="settings_permission_body">仅申请「查询所有已安装应用」（QUERY_ALL_PACKAGES），用于列出可启动应用；启动、查看应用信息与卸载均通过系统入口完成。</string>
+    <string name="settings_permission_body">仅申请「查询所有已安装应用」（QUERY_ALL_PACKAGES）用于列出可启动应用，以及「请求删除应用」（REQUEST_DELETE_PACKAGES）用于弹出系统卸载确认框；均为安装时自动授予的普通权限，不申请网络权限；启动、查看应用信息与卸载均通过系统入口完成。</string>
 
     <!-- 底部提示 -->
     <string name="msg_launch_failed">无法启动该应用，它可能已被卸载</string>
