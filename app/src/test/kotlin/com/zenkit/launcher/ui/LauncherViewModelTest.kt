@@ -1,0 +1,240 @@
+package com.zenkit.launcher.ui
+
+import com.zenkit.launcher.apps.AppRepository
+import com.zenkit.launcher.data.LauncherStore
+import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.AppUsage
+import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconSize
+import com.zenkit.launcher.domain.LauncherSettings
+import com.zenkit.launcher.domain.SortMode
+import com.zenkit.launcher.domain.ThemeMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class LauncherViewModelTest {
+    private class FakeRepository(var apps: List<AppEntry>) : AppRepository {
+        val launched = mutableListOf<AppEntry>()
+        val infoOpened = mutableListOf<String>()
+        val uninstalled = mutableListOf<String>()
+        var launchResult = true
+        var infoResult = true
+        var uninstallResult = true
+
+        override fun loadApps(): List<AppEntry> = apps
+        override fun launch(app: AppEntry): Boolean {
+            launched += app
+            return launchResult
+        }
+
+        override fun openAppInfo(packageName: String): Boolean {
+            infoOpened += packageName
+            return infoResult
+        }
+
+        override fun uninstall(packageName: String): Boolean {
+            uninstalled += packageName
+            return uninstallResult
+        }
+    }
+
+    private class InMemoryStore(
+        var settings: LauncherSettings = LauncherSettings(),
+        var usage: Map<String, AppUsage> = emptyMap(),
+    ) : LauncherStore {
+        override fun loadSettings(): LauncherSettings = settings
+        override fun saveSettings(settings: LauncherSettings) {
+            this.settings = settings
+        }
+
+        override fun loadUsage(): Map<String, AppUsage> = usage
+        override fun saveUsage(usage: Map<String, AppUsage>) {
+            this.usage = usage
+        }
+    }
+
+    private val settingsApp = AppEntry("com.android.settings", "com.android.settings.Settings", "设置")
+    private val dialer = AppEntry("com.android.dialer", "com.android.dialer.Main", "电话")
+    private val camera = AppEntry("com.android.camera", "com.android.camera.Main", "相机")
+
+    private fun viewModel(
+        repo: FakeRepository = FakeRepository(listOf(camera, settingsApp, dialer)),
+        store: InMemoryStore = InMemoryStore(),
+        clock: () -> Long = { 1_000L },
+    ) = LauncherViewModel(repo, store, clock)
+
+    @Test
+    fun initialLoadPopulatesAppsAndInitializesDockOnce() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        val state = vm.uiState.value
+        assertFalse(state.isLoading)
+        assertEquals(3, state.apps.size)
+        assertEquals(3, state.visibleApps.size)
+        assertEquals(3, state.dockApps.size)
+        assertEquals(
+            listOf("com.android.dialer", "com.android.camera", "com.android.settings"),
+            state.dockApps.map { it.packageName },
+        )
+        assertTrue(state.settings.dockInitialized)
+        assertTrue(store.settings.dockInitialized)
+    }
+
+    @Test
+    fun refreshPrunesUninstalledDockPackages() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer))
+        val vm = viewModel(repo)
+        val before = vm.uiState.value.settings.dockPackages
+        val removed = before.first()
+        repo.apps = repo.apps.filter { it.packageName != removed }
+        vm.refreshApps()
+        val state = vm.uiState.value
+        assertFalse(state.settings.dockPackages.contains(removed))
+        assertEquals(before.drop(1), state.settings.dockPackages)
+        assertEquals(before.drop(1), state.dockApps.map { it.packageName })
+    }
+
+    @Test
+    fun queryFiltersVisibleAppsAndClearRestores() {
+        val vm = viewModel()
+        vm.setQuery("电")
+        assertEquals(listOf("电话"), vm.uiState.value.visibleApps.map { it.label })
+        vm.setQuery("")
+        assertEquals(3, vm.uiState.value.visibleApps.size)
+    }
+
+    @Test
+    fun launchRecordsUsageAndPromotesAppInRecentOrder() {
+        var now = 5_000L
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer))
+        val store = InMemoryStore()
+        val vm = viewModel(repo, store) { now }
+        vm.setQuery("相")
+        vm.launchApp(camera)
+        val state = vm.uiState.value
+        assertEquals(listOf(camera), repo.launched)
+        assertEquals("", state.query)
+        assertEquals(AppUsage(launchCount = 1, lastLaunchedAt = 5_000L), state.usage["com.android.camera"])
+        assertEquals("相机", state.visibleApps.first().label)
+        assertEquals(AppUsage(launchCount = 1, lastLaunchedAt = 5_000L), store.usage["com.android.camera"])
+
+        now = 9_000L
+        vm.launchApp(camera)
+        assertEquals(2, vm.uiState.value.usage["com.android.camera"]?.launchCount)
+        assertEquals(9_000L, vm.uiState.value.usage["com.android.camera"]?.lastLaunchedAt)
+    }
+
+    @Test
+    fun failedLaunchReportsMessageWithoutRecordingUsage() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer)).apply { launchResult = false }
+        val vm = viewModel(repo)
+        vm.launchApp(camera)
+        val state = vm.uiState.value
+        assertEquals(LauncherMessage.LAUNCH_FAILED, state.message)
+        assertEquals(1L, state.messageId)
+        assertTrue(state.usage.isEmpty())
+
+        vm.dismissMessage(1L)
+        assertNull(vm.uiState.value.message)
+    }
+
+    @Test
+    fun longPressActionsOpenInfoAndUninstallAndClearSelection() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer))
+        val vm = viewModel(repo)
+        vm.openAppActions(camera)
+        assertEquals(camera, vm.uiState.value.selectedApp)
+        vm.openAppInfo(camera)
+        assertEquals(listOf("com.android.camera"), repo.infoOpened)
+        assertNull(vm.uiState.value.selectedApp)
+
+        vm.openAppActions(camera)
+        vm.uninstallApp(camera)
+        assertEquals(listOf("com.android.camera"), repo.uninstalled)
+        assertNull(vm.uiState.value.selectedApp)
+    }
+
+    @Test
+    fun failedInfoAndUninstallReportMessages() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer)).apply {
+            infoResult = false
+            uninstallResult = false
+        }
+        val vm = viewModel(repo)
+        vm.openAppInfo(camera)
+        assertEquals(LauncherMessage.OPEN_INFO_FAILED, vm.uiState.value.message)
+        vm.uninstallApp(camera)
+        assertEquals(LauncherMessage.UNINSTALL_FAILED, vm.uiState.value.message)
+        assertEquals(2L, vm.uiState.value.messageId)
+    }
+
+    @Test
+    fun toggleDockPinsUnpinsAndRespectsCapacity() {
+        val apps = (1..6).map { AppEntry("com.app$it", "com.app$it.Main", "应用$it") }
+        val repo = FakeRepository(apps)
+        val vm = viewModel(repo)
+        // 默认底栏已固定 4 个，再固定 1 个到上限 5 个。
+        val initial = vm.uiState.value.settings.dockPackages
+        assertEquals(4, initial.size)
+        val fifth = apps.first { it.packageName !in initial }
+        vm.toggleDock(fifth.packageName)
+        assertEquals(5, vm.uiState.value.settings.dockPackages.size)
+        assertTrue(vm.uiState.value.isDockFull)
+
+        val sixth = apps.first { it.packageName !in vm.uiState.value.settings.dockPackages }
+        vm.toggleDock(sixth.packageName)
+        assertEquals(LauncherMessage.DOCK_FULL, vm.uiState.value.message)
+        assertEquals(5, vm.uiState.value.settings.dockPackages.size)
+
+        vm.toggleDock(fifth.packageName)
+        assertEquals(4, vm.uiState.value.settings.dockPackages.size)
+        assertFalse(vm.uiState.value.isDockFull)
+        assertEquals(initial, vm.uiState.value.settings.dockPackages)
+    }
+
+    @Test
+    fun settingsChangesPersistAndUpdateDerivedState() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.setGridColumns(99)
+        vm.setIconSize(IconSize.LARGE)
+        vm.setSortMode(SortMode.FREQUENCY)
+        vm.setBackground(BackgroundPreset.VIOLET)
+        vm.setThemeMode(ThemeMode.DARK)
+        val saved = store.settings
+        assertEquals(6, saved.gridColumns)
+        assertEquals(IconSize.LARGE, saved.iconSize)
+        assertEquals(SortMode.FREQUENCY, saved.sortMode)
+        assertEquals(BackgroundPreset.VIOLET, saved.background)
+        assertEquals(ThemeMode.DARK, saved.themeMode)
+        assertEquals(saved, vm.uiState.value.settings)
+    }
+
+    @Test
+    fun navigationSwitchesBetweenHomeAndSettings() {
+        val vm = viewModel()
+        vm.navigateToSettings()
+        assertEquals(LauncherScreen.SETTINGS, vm.uiState.value.screen)
+        vm.navigateHome()
+        assertEquals(LauncherScreen.HOME, vm.uiState.value.screen)
+    }
+
+    @Test
+    fun repositoryFailureDuringLoadLeavesEmptyListWithoutCrash() {
+        val repo = object : AppRepository {
+            override fun loadApps(): List<AppEntry> = error("boom")
+            override fun launch(app: AppEntry): Boolean = false
+            override fun openAppInfo(packageName: String): Boolean = false
+            override fun uninstall(packageName: String): Boolean = false
+        }
+        val vm = LauncherViewModel(repo, InMemoryStore())
+        val state = vm.uiState.value
+        assertFalse(state.isLoading)
+        assertTrue(state.apps.isEmpty())
+        assertTrue(state.dockApps.isEmpty())
+        assertFalse(state.settings.dockInitialized)
+    }
+}
