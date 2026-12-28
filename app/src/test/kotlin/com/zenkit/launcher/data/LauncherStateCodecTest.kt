@@ -1,0 +1,92 @@
+package com.zenkit.launcher.data
+
+import com.zenkit.launcher.domain.AppUsage
+import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconSize
+import com.zenkit.launcher.domain.LauncherSettings
+import com.zenkit.launcher.domain.SortMode
+import com.zenkit.launcher.domain.ThemeMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class LauncherStateCodecTest {
+    @Test
+    fun settingsRoundTripPreservesAllFields() {
+        val original = LauncherSettings(
+            gridColumns = 6,
+            themeMode = ThemeMode.DARK,
+            iconSize = IconSize.LARGE,
+            sortMode = SortMode.FREQUENCY,
+            background = BackgroundPreset.SUNSET,
+            dockPackages = listOf("com.a", "com.b"),
+            dockInitialized = true,
+        )
+        assertEquals(original, LauncherStateCodec.decodeSettings(LauncherStateCodec.encodeSettings(original)))
+    }
+
+    @Test
+    fun missingOrUnknownFieldsFallBackToDefaults() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|1\ngridColumns=abc\nthemeMode=NEON\niconSize=HUGE\nsortMode=OLD\nbackground=NOPE\ndockInitialized=0",
+        )
+        assertEquals(LauncherSettings(), decoded)
+    }
+
+    @Test
+    fun outOfRangeValuesAreSanitizedOnDecode() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|1\ngridColumns=42\niconSize=SMALL",
+        )
+        assertEquals(6, decoded.gridColumns)
+        assertEquals(IconSize.SMALL, decoded.iconSize)
+    }
+
+    @Test
+    fun nullWrongHeaderOrCorruptPayloadFallsBackToDefaults() {
+        assertEquals(LauncherSettings(), LauncherStateCodec.decodeSettings(null))
+        assertEquals(LauncherSettings(), LauncherStateCodec.decodeSettings(""))
+        assertEquals(LauncherSettings(), LauncherStateCodec.decodeSettings("garbage"))
+        assertEquals(LauncherSettings(), LauncherStateCodec.decodeSettings("launcher-settings|0\ngridColumns=5"))
+    }
+
+    @Test
+    fun usageRoundTripIsDeterministicOrder() {
+        val usage = mapOf(
+            "com.z" to AppUsage(launchCount = 3, lastLaunchedAt = 300L),
+            "com.a" to AppUsage(launchCount = 1, lastLaunchedAt = 100L),
+        )
+        val encoded = LauncherStateCodec.encodeUsage(usage)
+        assertEquals("launcher-usage|1\ncom.a|1|100\ncom.z|3|300", encoded)
+        assertEquals(usage, LauncherStateCodec.decodeUsage(encoded))
+    }
+
+    @Test
+    fun usageDecoderSkipsMalformedLinesAndRejectsNegatives() {
+        val raw = """
+            launcher-usage|1
+            com.ok|2|200
+            broken-line
+            com.bad|abc|100
+            com.neg|-1|100
+            com.negtime|1|-5
+            |1|100
+            com.later|4|400
+        """.trimIndent()
+        val decoded = LauncherStateCodec.decodeUsage(raw)
+        assertEquals(
+            mapOf(
+                "com.ok" to AppUsage(2, 200L),
+                "com.later" to AppUsage(4, 400L),
+            ),
+            decoded,
+        )
+    }
+
+    @Test
+    fun usageDecoderHandlesEmptyAndCorruptInput() {
+        assertTrue(LauncherStateCodec.decodeUsage(null).isEmpty())
+        assertTrue(LauncherStateCodec.decodeUsage("anything").isEmpty())
+        assertEquals("launcher-usage|1", LauncherStateCodec.encodeUsage(emptyMap()))
+    }
+}
