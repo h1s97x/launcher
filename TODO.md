@@ -17,6 +17,10 @@
 
 （记录未能覆盖的场景与原因）
 
+## 图标
+
+- [x] 已接入 ZenKit v2 图标包 `launcher` 正式图标（鸢尾紫 #6A4FD0，3×3 白色圆角应用格）：432×432 自适应前景 / 背景 PNG（`mipmap-xxxhdpi`）+ 五档密度传统 `ic_launcher.png` / `ic_launcher_round.png` 兜底 + `mipmap-anydpi-v26` 自适应配置，移除原有自绘占位矢量 drawable。图标包未提供 monochrome 单色层，未接入 API 33+ 主题图标。
+
 ## 后续迭代候选
 
 - [ ] 图片壁纸：`ACTION_OPEN_DOCUMENT` 选图并持久化 URI 权限，渐变与图片二选一

@@ -34,6 +34,14 @@ app/src/main/kotlin/com/zenkit/launcher/
 
 单测位于 `app/src/test/kotlin/`（纯 JVM，不依赖 Android 框架）：排序与过滤、底栏默认挑选、设置边界收敛、存储编解码与损坏回退、ViewModel 状态流转共 37 个用例。
 
+```
+app/src/main/res/
+├── mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/  # 五档密度传统 ic_launcher.png / ic_launcher_round.png 兜底
+├── mipmap-xxxhdpi/              # 432×432 自适应前景 / 背景 PNG（ic_launcher_foreground.png / ic_launcher_background.png）
+├── mipmap-anydpi-v26/           # Adaptive Icon 配置（ic_launcher.xml / ic_launcher_round.xml）
+└── values/ · values-night/      # 中文文案、浅色 / 深色主题与颜色
+```
+
 ## 构建与测试
 
 ```bash
@@ -63,15 +71,14 @@ GRADLE_USER_HOME=F:/gradle ./gradlew :app:testDebugUnitTest :app:assembleDebug \
 
 本仓库采用 Apache-2.0，与 GPL 项目代码保持隔离。
 
-## 图标说明
+## 应用图标
 
-原图标包未提供 launcher 资产，本仓库自绘了占位自适应图标：
+已接入 ZenKit v2 图标包 `launcher` 正式资产（鸢尾紫 #6A4FD0，3×3 白色圆角应用格，9 个 78×78 rx24 圆角方块间距 24）：
 
-- 背景：`res/drawable/ic_launcher_background.xml`（渐变底）
-- 前景：`res/drawable/ic_launcher_foreground.xml`（矢量图形）
-- 自适应图标描述：`res/mipmap-anydpi-v26/ic_launcher.xml`、`ic_launcher_round.xml`
-
-后续如有品牌资产，直接替换上述矢量文件即可，无需改动代码。
+- 自适应前景 / 背景：`res/mipmap-xxxhdpi/ic_launcher_foreground.png`、`ic_launcher_background.png`（432×432，逐字节复制自 `zenkit-app-icons-v2/png/launcher{,-foreground,-background}.png`）
+- 五档密度兜底：`mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png` 与 `ic_launcher_round.png`（48 / 72 / 96 / 144 / 192，由 1024 主图标 LANCZOS 缩放，接入方式与同套件 compass / scanner / documents 一致）
+- 自适应配置：`res/mipmap-anydpi-v26/ic_launcher.xml`、`ic_launcher_round.xml` 引用 `@mipmap/ic_launcher_background` / `@mipmap/ic_launcher_foreground`；Manifest 使用 `@mipmap/ic_launcher` / `@mipmap/ic_launcher_round`
+- 图标包未提供 monochrome 单色层，未接入 API 33+ 主题图标
 
 ## 使用方式
 
