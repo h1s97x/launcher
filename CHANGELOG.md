@@ -9,6 +9,14 @@
 - 许可证统一为 Apache License 2.0（版权行 `Copyright 2026 H1S97X`，文本与同套件仓库逐字节一致）。
 - 启动图标接入 ZenKit v2 图标包 `launcher` 正式资产（鸢尾紫 #6A4FD0，3×3 白色圆角应用格）：432×432 自适应前景 / 背景 PNG（`mipmap-xxxhdpi`）、五档密度 `ic_launcher.png` / `ic_launcher_round.png` 兜底与 `mipmap-anydpi-v26` 自适应配置，移除原有自绘占位矢量 drawable；图标包未提供 monochrome 单色层，未接入 API 33+ 主题图标。
 
+### 修复
+
+- 声明 `REQUEST_DELETE_PACKAGES` 权限，修复 Android 10+ 长按「卸载应用」时系统 UninstallerActivity 因缺权限直接结束、卸载确认框不弹出的问题；设置页「权限说明」同步补充该权限（模拟器 API 36 实测复测通过）。
+
+### 文档
+
+- TODO 记录模拟器实测结果（安装启动、首页渲染、搜索、排序、设置与深浅色、长按面板、应用信息、卸载确认框、点击启动、HOME 角色切换与恢复、崩溃检查、清理）与未验证清单。
+
 ## [0.1.0] - 2026-12-28
 
 首个 MVP 版本。

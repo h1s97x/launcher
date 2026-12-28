@@ -55,8 +55,8 @@ GRADLE_USER_HOME=F:/gradle ./gradlew :app:testDebugUnitTest :app:assembleDebug \
 
 ## 权限与隐私
 
-- 仅声明 `android.permission.QUERY_ALL_PACKAGES`（枚举已安装应用所需，桌面类应用标准做法）。
-- **不声明** `INTERNET`、`ACCESS_NETWORK_STATE`、`READ_CONTACTS`、`PACKAGE_USAGE_STATS` 等任何联网或敏感权限；预编译 APK 的权限清单可用 `aapt2 dump badging` 复核。
+- 仅声明 `android.permission.QUERY_ALL_PACKAGES`（枚举已安装应用所需）与 `android.permission.REQUEST_DELETE_PACKAGES`（Android 10+ 发起 `ACTION_DELETE` 系统卸载确认框所需），均为安装时自动授予的普通权限，运行时无弹窗。
+- **不声明** `INTERNET`、`ACCESS_NETWORK_STATE`、`READ_CONTACTS`、`PACKAGE_USAGE_STATS` 等任何联网或敏感权限；预编译 APK 的权限清单可用 `aapt2 dump badging` 复核（另有 AndroidX 自动生成的 `com.zenkit.launcher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 签名级自用权限）。
 - 所有数据（设置、使用统计、底栏配置）只保存在本机 `SharedPreferences`（`settings_v1` / `usage_v1` 两个版本化纯文本键），不采集、不上传。
 - 卸载走系统 `ACTION_DELETE` 确认框，应用信息走系统 `ACTION_APPLICATION_DETAILS_SETTINGS`，均无静默操作。
 
@@ -84,7 +84,7 @@ GRADLE_USER_HOME=F:/gradle ./gradlew :app:testDebugUnitTest :app:assembleDebug \
 
 1. 安装 `app-debug.apk` 后直接启动「桌面」即可作为普通应用预览；
 2. 想设为默认主屏幕：系统设置 → 应用 → 默认应用 → 主屏幕应用 → 选择「桌面」，或在按 Home 键时的弹窗中选择「桌面」并设为始终；
-3. 模拟器无交互环境可临时切换：`adb shell cmd package set-home-activity com.zenkit.launcher/.MainActivity`（恢复见 `TODO.md` 记录）。
+3. 模拟器无交互环境可临时切换：`adb shell cmd package set-home-activity com.zenkit.launcher/.MainActivity`；恢复原主屏幕：`adb shell cmd package set-home-activity <原桌面组件名>`（如 `com.google.android.apps.nexuslauncher/.NexusLauncherActivity`），再用 `adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME --user 0` 复核。
 
 ## 已知边界（MVP 取舍）
 

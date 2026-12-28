@@ -11,11 +11,32 @@
 
 ### 模拟器实测
 
-（完成后在本节记录：安装启动、首页渲染、搜索、排序、设置项、深浅色切换、长按面板、HOME 角色切换与恢复、崩溃检查）
+- 环境：主模拟器 Android 16（API 36），1080×2400，420dpi，系统语言 en-US；按规则原子占用 `F:/code/h1s97x/.locks/emulator`（01:03:48 取得，01:18 释放）与构建槽 `build-slot-1`（构建后即释放）。实测 APK：`app/build/outputs/apk/debug/app-debug.apk`，11,065,883 字节，sha256 `5f5d287c4fc0732c51a3675421d7bc667216b37be4866f9ef4d6da6f1f1fac73`（含 4e03522 权限修复）。
+- [x] 安装与启动：`adb install -r` 成功；`am start -W -n com.zenkit.launcher/.MainActivity` 后焦点为 `com.zenkit.launcher/.MainActivity`；aapt2 badging 权限仅 `QUERY_ALL_PACKAGES`、`REQUEST_DELETE_PACKAGES` 与 AndroidX 自动生成的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，无 `INTERNET`。
+- [x] 首页渲染：时钟 + 中文日期「12月29日 星期二」、搜索框占位「搜索应用」、分段「最近 / 频率 / 名称」、「共 38 个应用」、4 列网格（默认）、真实系统应用图标正常加载、底栏托盘 4 个默认应用（Phone / Messages / Chrome / Camera）。
+- [x] 搜索：输入 `set` → 收敛为「共 1 个应用」且仅 Settings；点「清空搜索」→ 恢复占位与「共 38 个应用」。
+- [x] 排序：频率模式「设置」居首（本机点击次数最多），其余按名称；名称模式按中文拼音序（设置 / 时钟 / 视频 / 手机管家 / 天气 / 文档 / 文件管理 / 相册 / 相机 …）；最近模式下点击启动「时钟」后回到桌面，「时钟」排到第一行首位。
+- [x] 设置页与深浅色：设置页完整渲染「布局与排序（网格列数 4/5/6 列、图标大小 小/中/大、默认排序 最近/频率/名称）」「外观（深色模式 跟随系统/浅色/深色、渐变背景 极光蓝/晚霞橙/薄荷青/幽兰紫/石墨灰）」「底栏」；系统为深色时「跟随系统」首页为深色；切「深色」首页保持深色；切「浅色」+ 选「晚霞橙」+「5 列」+「大」后设置页选中态与首页立即生效（浅色、晚霞橙渐变、5 列、大图标，大图标同时作用于底栏）。
+- [x] 长按面板：长按「时钟」（`com.zenkit.clock`）弹出底部面板：应用名、包名、「打开应用 / 应用信息 / 固定到底栏 / 卸载应用」；点「固定到底栏」后面板收起、底栏由 4 个增至 5 个（Phone / Messages / Chrome / Camera / 时钟）；再长按同一图标面板显示「从底栏移除」。
+- [x] 应用信息：长按 →「应用信息」→ 焦点 `com.android.settings/.applications.InstalledAppDetails`；返回键回到桌面。
+- [x] 卸载确认框：长按 →「卸载应用」→ 焦点 `com.google.android.packageinstaller/.UninstallerActivity`，系统确认框显示「时钟 / Do you want to uninstall this app? / Cancel / OK」（系统 UI 随系统语言 en-US 为英文）；返回取消后焦点回到桌面，`pm path com.zenkit.clock` 仍存在。
+  - 首轮实测发现缺少 `REQUEST_DELETE_PACKAGES` 时系统直接结束 UninstallerActivity（logcat：`Uid 10235 does not have android.permission.REQUEST_DELETE_PACKAGES or android.permission.DELETE_PACKAGES`），确认框不出现；已在提交 `4e03522` 修复并重新构建安装复测通过。
+- [x] 点击启动：点击「时钟」→ 焦点 `com.zenkit.clock/.MainActivity`。
+- [x] HOME 角色：`cmd package set-home-activity com.zenkit.launcher/.MainActivity` 成功，按 HOME 键焦点为 `com.zenkit.launcher/.MainActivity` 且正常渲染桌面；随后已恢复原主屏幕 `com.google.android.apps.nexuslauncher/.NexusLauncherActivity`（`resolve-activity` 与 HOME 键焦点复核）。
+- [x] 崩溃检查：`logcat -d -s AndroidRuntime:E` 无本包 FATAL EXCEPTION，全量 logcat 中 FATAL 块提及本包 0 条。
+- [x] 清理：`pm clear com.zenkit.launcher` 清除实测配置与使用统计，应用保留安装（`pm path` 存在，versionName 0.1.0）。
+- 干扰说明：共享模拟器上有其他会话的自动化反复拉起 ZenKit 输入法 / 手机管家 / 时钟等应用抢占前台（日志 `START ... com.zenkit.keyboard` 等），脚本对每次 UI dump 校验顶层节点主包名并重试；频率排序中「设置」计数偏高及部分应用已有使用记录来自这些并发点击，而非脚本主动造数。
 
 ### 未验证 / 受环境限制
 
-（记录未能覆盖的场景与原因）
+- 动效观感：入场淡入上移 / 弹性放大、按压回缩、水波纹、设置页滑动切换、网格重排动画仅由代码与静态截图确认，未能目测流畅度与帧率。
+- 设置项的其余取值：6 列、图标「小」、渐变背景「薄荷青 / 幽兰紫 / 石墨灰」未逐一在模拟器点选；底栏「从底栏移除」仅确认面板文案出现，未点击移除。
+- 图标兜底：所有已装应用均返回了系统图标，「取不到图标 → 主色渐变 + 首字母」分支未在模拟器触发真实样本。
+- 真实卸载后的列表刷新与底栏清理：未执行「OK」真正卸载共享模拟器上的应用，仅验证了确认框弹出与取消路径。
+- HOME 选择器路径：仅验证 `set-home-activity` 直接切换；未验证未设默认主屏幕时按 Home 弹出系统选择器并「设为始终」的交互。
+- 系统语言为 en-US，系统卸载确认框等系统 UI 为英文；未在中文系统语言下截图确认。
+- 真机、Android 8–15（minSdk 26 起的低版本）、平板 / 横屏 / 折叠屏、大字体与读屏无障碍未验证。
+- 已知小项：Material3 `ModalBottomSheet` 内置的关闭层与拖动手柄无障碍描述为英文（`Close sheet` / `Drag handle`），非本应用文案资源。
 
 ## 图标
 
