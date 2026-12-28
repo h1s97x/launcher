@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">桌面</string>
+
+    <!-- 主页 -->
+    <string name="home_search_hint">搜索应用</string>
+    <string name="home_search_clear">清空搜索</string>
+    <string name="home_settings">设置</string>
+    <string name="home_app_count">共 %1$d 个应用</string>
+    <string name="home_empty_search">没有找到匹配的应用</string>
+    <string name="home_empty_search_desc">试试其他关键词，或清空搜索查看全部应用</string>
+    <string name="home_empty_apps">暂无可启动的应用</string>
+    <string name="home_empty_apps_desc">安装应用后回到桌面会自动刷新</string>
+    <string name="home_loading">正在加载应用…</string>
+    <string name="home_sort_recent">最近</string>
+    <string name="home_sort_frequency">频率</string>
+    <string name="home_sort_name">名称</string>
+    <string name="home_dock_empty">长按应用可固定到底栏</string>
+    <string name="home_dock_desc">底栏常用应用</string>
+
+    <!-- 应用操作面板 -->
+    <string name="action_open">打开应用</string>
+    <string name="action_app_info">应用信息</string>
+    <string name="action_pin_dock">固定到底栏</string>
+    <string name="action_unpin_dock">从底栏移除</string>
+    <string name="action_uninstall">卸载应用</string>
+    <string name="sheet_close">关闭</string>
+
+    <!-- 设置页 -->
+    <string name="action_back">返回</string>
+    <string name="settings_title">设置</string>
+    <string name="settings_section_layout">布局与排序</string>
+    <string name="settings_grid_title">网格列数</string>
+    <string name="settings_grid_desc">调整桌面每行显示的应用数量。</string>
+    <string name="grid_columns_option">%1$d 列</string>
+    <string name="settings_icon_size_title">图标大小</string>
+    <string name="settings_icon_size_desc">同时作用于桌面网格与底栏图标。</string>
+    <string name="icon_size_small">小</string>
+    <string name="icon_size_medium">中</string>
+    <string name="icon_size_large">大</string>
+    <string name="settings_sort_title">默认排序</string>
+    <string name="settings_sort_desc_recent">列表按最近启动时间从新到旧排列，未使用过的应用排在后面。</string>
+    <string name="settings_sort_desc_frequency">列表按累计启动次数从多到少排列。</string>
+    <string name="settings_sort_desc_name">列表按应用名称排序。</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_theme_title">深色模式</string>
+    <string name="settings_theme_desc">选择「跟随系统」时，随系统深浅色自动切换。</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="settings_background_title">渐变背景</string>
+    <string name="settings_background_desc">桌面底色使用内置渐变，不读取外部图片或网络壁纸。</string>
+    <string name="preset_aurora">极光蓝</string>
+    <string name="preset_sunset">晚霞橙</string>
+    <string name="preset_mint">薄荷青</string>
+    <string name="preset_violet">幽兰紫</string>
+    <string name="preset_graphite">石墨灰</string>
+    <string name="settings_section_dock">底栏</string>
+    <string name="settings_dock_title">固定常用应用</string>
+    <string name="settings_dock_desc">在桌面长按任意应用，选择「固定到底栏」或「从底栏移除」。当前已固定 %1$d / %2$d 个。</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about_name">应用名称</string>
+    <string name="settings_about_version">当前版本</string>
+    <string name="settings_about_package">包名</string>
+    <string name="settings_privacy_title">隐私说明</string>
+    <string name="settings_privacy_body">本应用完全离线运行，不申请网络权限，不收集、不上传任何数据；仅读取本机已安装应用列表与图标用于展示，启动次数与最近启动时间只保存在本机。</string>
+    <string name="settings_permission_title">权限说明</string>
+    <string name="settings_permission_body">仅申请「查询所有已安装应用」（QUERY_ALL_PACKAGES），用于列出可启动应用；启动、查看应用信息与卸载均通过系统入口完成。</string>
+
+    <!-- 底部提示 -->
+    <string name="msg_launch_failed">无法启动该应用，它可能已被卸载</string>
+    <string name="msg_open_info_failed">无法打开系统应用信息页</string>
+    <string name="msg_uninstall_failed">无法打开卸载确认页</string>
+    <string name="msg_dock_full">底栏已满，最多固定 5 个应用</string>
+</resources>
