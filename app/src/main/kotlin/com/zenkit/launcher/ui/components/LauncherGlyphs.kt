@@ -1,0 +1,134 @@
+package com.zenkit.launcher.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+
+/**
+ * 手写 Canvas 图标（24dp 网格、圆头描边），沿用 ZenKit 其他应用的做法，
+ * 不引入 material-icons 扩展包，颜色统一由 tint 控制。
+ */
+@Composable
+fun SearchGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 2f * u
+        drawCircle(tint, radius = 6.6f * u, center = Offset(10.6f * u, 10.6f * u), style = Stroke(sw))
+        drawLine(tint, Offset(15.6f * u, 15.6f * u), Offset(20.4f * u, 20.4f * u), sw, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun CloseGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 2.2f * u
+        drawLine(tint, Offset(6.5f * u, 6.5f * u), Offset(17.5f * u, 17.5f * u), sw, StrokeCap.Round)
+        drawLine(tint, Offset(17.5f * u, 6.5f * u), Offset(6.5f * u, 17.5f * u), sw, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun SettingsGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        fun p(x: Float, y: Float) = Offset(x * u, y * u)
+        drawLine(tint, p(3.5f, 8f), p(6.4f, 8f), sw, StrokeCap.Round)
+        drawLine(tint, p(11.6f, 8f), p(20.5f, 8f), sw, StrokeCap.Round)
+        drawCircle(tint, radius = 2.5f * u, center = p(9f, 8f), style = Stroke(sw))
+        drawLine(tint, p(3.5f, 16f), p(12.4f, 16f), sw, StrokeCap.Round)
+        drawLine(tint, p(17.6f, 16f), p(20.5f, 16f), sw, StrokeCap.Round)
+        drawCircle(tint, radius = 2.5f * u, center = p(15f, 16f), style = Stroke(sw))
+    }
+}
+
+@Composable
+fun BackGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 2f * u
+        val stroke = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path().apply {
+            moveTo(14.5f * u, 5f * u)
+            lineTo(7.5f * u, 12f * u)
+            lineTo(14.5f * u, 19f * u)
+        }
+        drawPath(path, tint, style = stroke)
+    }
+}
+
+@Composable
+fun PlayGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val path = Path().apply {
+            moveTo(8f * u, 5.6f * u)
+            lineTo(18.6f * u, 12f * u)
+            lineTo(8f * u, 18.4f * u)
+            close()
+        }
+        drawPath(path, tint, style = Stroke(1.9f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun InfoGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        drawCircle(tint, radius = 8.6f * u, center = Offset(12f * u, 12f * u), style = Stroke(sw))
+        drawLine(tint, Offset(12f * u, 11f * u), Offset(12f * u, 16.6f * u), sw, StrokeCap.Round)
+        drawCircle(tint, radius = 1.15f * u, center = Offset(12f * u, 7.8f * u))
+    }
+}
+
+@Composable
+fun PinGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        // 图钉：圆头 + 尖脚
+        val head = Path().apply {
+            moveTo(12f * u, 20.4f * u)
+            lineTo(7.4f * u, 12.2f * u)
+            quadraticTo(5.4f * u, 8.2f * u, 9f * u, 6.4f * u)
+            lineTo(15f * u, 6.4f * u)
+            quadraticTo(18.6f * u, 8.2f * u, 16.6f * u, 12.2f * u)
+            close()
+        }
+        drawPath(head, tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(tint, Offset(8.4f * u, 4.6f * u), Offset(15.6f * u, 4.6f * u), sw, StrokeCap.Round)
+    }
+}
+
+@Composable
+fun TrashGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        fun p(x: Float, y: Float) = Offset(x * u, y * u)
+        drawLine(tint, p(4.6f, 7f), p(19.4f, 7f), sw, StrokeCap.Round)
+        drawLine(tint, p(9.4f, 7f), p(9.8f, 4.4f), sw, StrokeCap.Round)
+        drawLine(tint, p(9.8f, 4.4f), p(14.2f, 4.4f), sw, StrokeCap.Round)
+        drawLine(tint, p(14.2f, 4.4f), p(14.6f, 7f), sw, StrokeCap.Round)
+        val body = Path().apply {
+            moveTo(6.4f * u, 7f * u)
+            lineTo(7.4f * u, 19.4f * u)
+            quadraticTo(7.6f * u, 20.6f * u, 8.8f * u, 20.6f * u)
+            lineTo(15.2f * u, 20.6f * u)
+            quadraticTo(16.4f * u, 20.6f * u, 16.6f * u, 19.4f * u)
+            lineTo(17.6f * u, 7f * u)
+        }
+        drawPath(body, tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(tint, p(10.2f, 10.6f), p(10.5f, 17f), sw * 0.85f, StrokeCap.Round)
+        drawLine(tint, p(13.8f, 10.6f), p(13.5f, 17f), sw * 0.85f, StrokeCap.Round)
+    }
+}
