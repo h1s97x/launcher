@@ -11,25 +11,34 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -37,6 +46,9 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.zenkit.launcher.R
+import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.MAX_APP_LABEL_LENGTH
 import com.zenkit.launcher.domain.ThemeMode
 import com.zenkit.launcher.ui.components.AppActionSheet
 import com.zenkit.launcher.ui.screen.HomeScreen
@@ -162,6 +174,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                         onBackgroundChange = viewModel::setBackground,
                         onPickWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
                         onClearWallpaper = { viewModel.setWallpaper(null) },
+                        onUnhideApp = viewModel::unhideApp,
                     )
                 }
             }
@@ -188,10 +201,59 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                     onDismiss = viewModel::dismissAppActions,
                     onOpen = { viewModel.launchApp(selected) },
                     onAppInfo = { viewModel.openAppInfo(selected) },
+                    onRename = { viewModel.requestRename(selected) },
+                    onHide = { viewModel.hideApp(selected.packageName) },
                     onToggleDock = { viewModel.toggleDock(selected.packageName) },
                     onUninstall = { viewModel.uninstallApp(selected) },
                 )
             }
         }
+        val renameTarget = state.renameTarget
+        if (renameTarget != null) {
+            RenameAppDialog(
+                app = renameTarget,
+                onDismiss = viewModel::cancelRename,
+                onConfirm = { viewModel.renameApp(renameTarget.packageName, it) },
+            )
+        }
     }
+}
+
+/** 重命名应用对话框：留空保存恢复系统默认名称。 */
+@Composable
+private fun RenameAppDialog(
+    app: AppEntry,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    val palette = LauncherDesign.palette
+    val colors = MaterialTheme.colorScheme
+    var label by remember(app.key) { mutableStateOf(app.label) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.card,
+        titleContentColor = colors.onSurface,
+        textContentColor = colors.onSurface,
+        shape = RoundedCornerShape(26.dp),
+        title = { Text(text = stringResource(R.string.rename_dialog_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            OutlinedTextField(
+                value = label,
+                onValueChange = { if (it.length <= MAX_APP_LABEL_LENGTH) label = it },
+                singleLine = true,
+                placeholder = { Text(text = stringResource(R.string.rename_dialog_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(label) }) {
+                Text(text = stringResource(R.string.action_save), color = colors.primary)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.action_cancel), color = palette.mutedText)
+            }
+        },
+    )
 }

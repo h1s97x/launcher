@@ -28,7 +28,7 @@ import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.ui.theme.LauncherDesign
 
-/** 长按应用后的底部操作面板：打开、应用信息、固定/移除底栏、卸载。 */
+/** 长按应用后的底部操作面板：打开、应用信息、重命名、隐藏、固定/移除底栏、卸载。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppActionSheet(
@@ -38,6 +38,8 @@ fun AppActionSheet(
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onAppInfo: () -> Unit,
+    onRename: () -> Unit,
+    onHide: () -> Unit,
     onToggleDock: () -> Unit,
     onUninstall: () -> Unit,
 ) {
@@ -87,6 +89,14 @@ fun AppActionSheet(
                 label = stringResource(R.string.action_app_info),
                 onClick = onAppInfo,
             ) { tint -> InfoGlyph(Modifier.size(20.dp), tint) }
+            SheetAction(
+                label = stringResource(R.string.action_rename),
+                onClick = onRename,
+            ) { tint -> EditGlyph(Modifier.size(20.dp), tint) }
+            SheetAction(
+                label = stringResource(R.string.action_hide),
+                onClick = onHide,
+            ) { tint -> EyeOffGlyph(Modifier.size(20.dp), tint) }
             SheetAction(
                 label = stringResource(if (isPinned) R.string.action_unpin_dock else R.string.action_pin_dock),
                 onClick = onToggleDock,

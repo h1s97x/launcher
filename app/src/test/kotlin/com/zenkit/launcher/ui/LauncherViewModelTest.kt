@@ -7,6 +7,7 @@ import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
+import com.zenkit.launcher.domain.MAX_APP_LABEL_LENGTH
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
 import kotlin.test.Test
@@ -211,6 +212,94 @@ class LauncherViewModelTest {
         assertEquals(BackgroundPreset.VIOLET, saved.background)
         assertEquals(ThemeMode.DARK, saved.themeMode)
         assertEquals(saved, vm.uiState.value.settings)
+    }
+
+    @Test
+    fun renameAppPersistsAndUpdatesVisibleAndDockLabels() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.openAppActions(camera)
+        vm.requestRename(camera)
+        assertNull(vm.uiState.value.selectedApp)
+        assertEquals(camera, vm.uiState.value.renameTarget)
+        vm.renameApp("com.android.camera", "  拍照  ")
+        val state = vm.uiState.value
+        assertNull(state.renameTarget)
+        assertEquals("拍照", store.settings.renamedApps["com.android.camera"])
+        assertEquals("拍照", state.visibleApps.first { it.packageName == "com.android.camera" }.label)
+        assertEquals("拍照", state.dockApps.first { it.packageName == "com.android.camera" }.label)
+
+        vm.setQuery("拍照")
+        assertEquals(listOf("com.android.camera"), vm.uiState.value.visibleApps.map { it.packageName })
+        vm.setQuery("")
+
+        vm.renameApp("com.android.camera", "   ")
+        assertNull(store.settings.renamedApps["com.android.camera"])
+        assertEquals("相机", vm.uiState.value.visibleApps.first { it.packageName == "com.android.camera" }.label)
+    }
+
+    @Test
+    fun renameIgnoresBlankOrUnknownAndTruncatesLongLabels() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.renameApp("com.unknown", "新名")
+        assertTrue(store.settings.renamedApps.isEmpty())
+        vm.renameApp("com.android.camera", "长".repeat(80))
+        val saved = store.settings.renamedApps["com.android.camera"] ?: error("missing rename")
+        assertEquals(MAX_APP_LABEL_LENGTH, saved.length)
+        vm.requestRename(camera)
+        vm.cancelRename()
+        assertNull(vm.uiState.value.renameTarget)
+    }
+
+    @Test
+    fun refreshPrunesUninstalledRenames() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer))
+        val store = InMemoryStore()
+        val vm = viewModel(repo, store)
+        vm.renameApp("com.android.camera", "拍照")
+        repo.apps = repo.apps.filter { it.packageName != "com.android.camera" }
+        vm.refreshApps()
+        assertFalse(store.settings.renamedApps.containsKey("com.android.camera"))
+        assertFalse(vm.uiState.value.settings.renamedApps.containsKey("com.android.camera"))
+    }
+
+    @Test
+    fun hideAppRemovesFromGridAndDockAndUnhideRestores() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.openAppActions(camera)
+        vm.hideApp("com.android.camera")
+        val hiddenState = vm.uiState.value
+        assertNull(hiddenState.selectedApp)
+        assertEquals(setOf("com.android.camera"), store.settings.hiddenPackages)
+        assertFalse(hiddenState.visibleApps.any { it.packageName == "com.android.camera" })
+        assertFalse(hiddenState.dockApps.any { it.packageName == "com.android.camera" })
+        assertEquals(listOf("com.android.camera"), hiddenState.hiddenApps.map { it.packageName })
+        // 底栏固定项仍保留，取消隐藏后恢复到原底栏位置。
+        assertTrue("com.android.camera" in hiddenState.settings.dockPackages)
+
+        vm.unhideApp("com.android.camera")
+        val restored = vm.uiState.value
+        assertTrue(restored.settings.hiddenPackages.isEmpty())
+        assertTrue(restored.dockApps.any { it.packageName == "com.android.camera" })
+        assertTrue(restored.hiddenApps.isEmpty())
+        assertTrue(store.settings.hiddenPackages.isEmpty())
+    }
+
+    @Test
+    fun hideAppUsesRenamedLabelInHiddenListAndPrunesUninstalled() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer))
+        val store = InMemoryStore()
+        val vm = viewModel(repo, store)
+        vm.renameApp("com.android.camera", "拍照")
+        vm.hideApp("com.android.camera")
+        assertEquals(listOf("拍照"), vm.uiState.value.hiddenApps.map { it.label })
+
+        repo.apps = repo.apps.filter { it.packageName != "com.android.camera" }
+        vm.refreshApps()
+        assertTrue(store.settings.hiddenPackages.isEmpty())
+        assertTrue(vm.uiState.value.hiddenApps.isEmpty())
     }
 
     @Test

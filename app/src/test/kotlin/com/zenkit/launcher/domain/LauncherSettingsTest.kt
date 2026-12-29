@@ -32,6 +32,29 @@ class LauncherSettingsTest {
     }
 
     @Test
+    fun sanitizedCleansRenamedApps() {
+        val cleaned = LauncherSettings(
+            renamedApps = mapOf(
+                " com.a " to "  新名称  ",
+                "com.blank" to "   ",
+                "" to "无效",
+                "com.long" to "x".repeat(80),
+            ),
+        ).sanitized().renamedApps
+        assertEquals(setOf("com.a", "com.long"), cleaned.keys)
+        assertEquals("新名称", cleaned["com.a"])
+        assertEquals(MAX_APP_LABEL_LENGTH, cleaned["com.long"]?.length)
+    }
+
+    @Test
+    fun sanitizedCleansHiddenPackages() {
+        val cleaned = LauncherSettings(
+            hiddenPackages = setOf(" com.a ", "", "   ", "com.b"),
+        ).sanitized().hiddenPackages
+        assertEquals(setOf("com.a", "com.b"), cleaned)
+    }
+
+    @Test
     fun sanitizedCleansDockPackages() {
         val raw = LauncherSettings(
             dockPackages = listOf(" a ", "", "  ", "b", "a", "c", "d", "e", "f"),

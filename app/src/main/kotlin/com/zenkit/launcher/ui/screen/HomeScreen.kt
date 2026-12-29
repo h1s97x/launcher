@@ -56,7 +56,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private enum class HomeBody { Loading, NoApps, NoResults, Grid }
+private enum class HomeBody { Loading, NoApps, AllHidden, NoResults, Grid }
 
 /** 首页桌面：时钟头部 + 搜索 + 排序切换 + 应用网格 + 底部常用栏。 */
 @Composable
@@ -116,6 +116,7 @@ fun HomeScreen(
         val body = when {
             state.isLoading -> HomeBody.Loading
             state.apps.isEmpty() -> HomeBody.NoApps
+            state.visibleApps.isEmpty() && state.query.isBlank() && state.settings.hiddenPackages.isNotEmpty() -> HomeBody.AllHidden
             state.visibleApps.isEmpty() -> HomeBody.NoResults
             else -> HomeBody.Grid
         }
@@ -133,6 +134,17 @@ fun HomeScreen(
                     title = stringResource(R.string.home_empty_apps),
                     desc = stringResource(R.string.home_empty_apps_desc),
                     glyph = { tint, m -> AppsGlyph(modifier = m, tint = tint) },
+                )
+                HomeBody.AllHidden -> LauncherEmptyState(
+                    title = stringResource(R.string.home_empty_hidden),
+                    desc = stringResource(R.string.home_empty_hidden_desc),
+                    glyph = { tint, m -> AppsGlyph(modifier = m, tint = tint) },
+                    action = {
+                        LauncherActionButton(
+                            text = stringResource(R.string.home_go_settings),
+                            onClick = onOpenSettings,
+                        )
+                    },
                 )
                 HomeBody.NoResults -> LauncherEmptyState(
                     title = stringResource(R.string.home_empty_search),

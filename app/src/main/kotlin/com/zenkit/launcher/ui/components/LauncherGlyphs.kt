@@ -200,3 +200,40 @@ fun ImageGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.cu
         drawPath(ridge, tint, style = Stroke(1.7f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
+
+/** 铅笔图标：重命名应用。 */
+@Composable
+fun EditGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        val body = Path().apply {
+            moveTo(5f * u, 19f * u)
+            lineTo(6.2f * u, 14.6f * u)
+            lineTo(15.6f * u, 5.2f * u)
+            lineTo(18.8f * u, 8.4f * u)
+            lineTo(9.4f * u, 17.8f * u)
+            close()
+        }
+        drawPath(body, tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(tint, Offset(13.4f * u, 7.4f * u), Offset(16.6f * u, 10.6f * u), sw, StrokeCap.Round)
+    }
+}
+
+/** 斜杠眼睛图标：隐藏应用 / 不可见。 */
+@Composable
+fun EyeOffGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        val eye = Path().apply {
+            moveTo(3.4f * u, 12f * u)
+            quadraticTo(12f * u, 4.4f * u, 20.6f * u, 12f * u)
+            quadraticTo(12f * u, 19.6f * u, 3.4f * u, 12f * u)
+            close()
+        }
+        drawPath(eye, tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(tint, radius = 2.8f * u, center = Offset(12f * u, 12f * u), style = Stroke(sw))
+        drawLine(tint, Offset(5f * u, 19f * u), Offset(19f * u, 5f * u), sw, StrokeCap.Round)
+    }
+}

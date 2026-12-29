@@ -10,11 +10,13 @@ data class LauncherUiState(
     val apps: List<AppEntry> = emptyList(),
     val visibleApps: List<AppEntry> = emptyList(),
     val dockApps: List<AppEntry> = emptyList(),
+    val hiddenApps: List<AppEntry> = emptyList(),
     val settings: LauncherSettings = LauncherSettings(),
     val usage: Map<String, AppUsage> = emptyMap(),
     val query: String = "",
     val screen: LauncherScreen = LauncherScreen.HOME,
     val selectedApp: AppEntry? = null,
+    val renameTarget: AppEntry? = null,
     val message: LauncherMessage? = null,
     val messageId: Long = 0L,
 ) {

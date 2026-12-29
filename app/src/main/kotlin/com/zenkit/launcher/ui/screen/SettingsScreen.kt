@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zenkit.launcher.BuildConfig
 import com.zenkit.launcher.R
+import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.domain.BackgroundPreset
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.MAX_DOCK_ITEMS
@@ -58,6 +59,7 @@ import com.zenkit.launcher.ui.components.CircleIconButton
 import com.zenkit.launcher.ui.components.ImageGlyph
 import com.zenkit.launcher.ui.components.InfoRow
 import com.zenkit.launcher.ui.components.LauncherActionButton
+import com.zenkit.launcher.ui.components.EyeOffGlyph
 import com.zenkit.launcher.ui.components.LauncherCard
 import com.zenkit.launcher.ui.components.SectionLabel
 import com.zenkit.launcher.ui.components.SegmentedControl
@@ -82,6 +84,7 @@ fun SettingsScreen(
     onBackgroundChange: (BackgroundPreset) -> Unit,
     onPickWallpaper: () -> Unit,
     onClearWallpaper: () -> Unit,
+    onUnhideApp: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val settings = state.settings
@@ -197,11 +200,44 @@ fun SettingsScreen(
                 }
             }
         }
+        item(key = "section_apps") {
+            StaggerReveal(index = 5) { SectionLabel(stringResource(R.string.settings_section_apps)) }
+        }
+        item(key = "card_apps") {
+            StaggerReveal(index = 6) {
+                LauncherCard {
+                    Text(
+                        text = stringResource(R.string.settings_hidden_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.settings_hidden_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.mutedText,
+                    )
+                    if (state.hiddenApps.isEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.settings_hidden_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.mutedText,
+                        )
+                    } else {
+                        Spacer(Modifier.height(6.dp))
+                        state.hiddenApps.forEach { app ->
+                            HiddenAppRow(app = app, onUnhide = { onUnhideApp(app.packageName) })
+                        }
+                    }
+                }
+            }
+        }
         item(key = "section_dock") {
-            StaggerReveal(index = 5) { SectionLabel(stringResource(R.string.settings_section_dock)) }
+            StaggerReveal(index = 7) { SectionLabel(stringResource(R.string.settings_section_dock)) }
         }
         item(key = "card_dock") {
-            StaggerReveal(index = 6) {
+            StaggerReveal(index = 8) {
                 LauncherCard {
                     Text(
                         text = stringResource(R.string.settings_dock_title),
@@ -230,10 +266,10 @@ fun SettingsScreen(
             }
         }
         item(key = "section_about") {
-            StaggerReveal(index = 7) { SectionLabel(stringResource(R.string.settings_section_about)) }
+            StaggerReveal(index = 9) { SectionLabel(stringResource(R.string.settings_section_about)) }
         }
         item(key = "card_about") {
-            StaggerReveal(index = 8) {
+            StaggerReveal(index = 10) {
                 LauncherCard {
                     InfoRow(
                         label = stringResource(R.string.settings_about_name),
@@ -286,6 +322,48 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HiddenAppRow(app: AppEntry, onUnhide: () -> Unit) {
+    val palette = LauncherDesign.palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(palette.innerTile),
+            contentAlignment = Alignment.Center,
+        ) {
+            EyeOffGlyph(Modifier.size(18.dp), palette.mutedText)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = app.packageName,
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.mutedText,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        LauncherActionButton(
+            text = stringResource(R.string.action_unhide),
+            onClick = onUnhide,
+            primary = false,
+        )
     }
 }
 

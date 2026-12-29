@@ -6,14 +6,17 @@ import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 /**
  * 版本化纯文本编解码：带版本头，缺失/未知字段回退默认值，损坏内容整体回退默认值，
  * 方便单测直接覆盖且不依赖 Android 框架。
  */
 object LauncherStateCodec {
-    private const val SETTINGS_HEADER = "launcher-settings|2"
-    private const val SETTINGS_HEADER_LEGACY = "launcher-settings|1"
+    private const val SETTINGS_HEADER = "launcher-settings|4"
+    private val SETTINGS_LEGACY_HEADERS = setOf("launcher-settings|1", "launcher-settings|2", "launcher-settings|3")
     private const val USAGE_HEADER = "launcher-usage|1"
 
     fun encodeSettings(settings: LauncherSettings): String = buildList {
@@ -26,12 +29,14 @@ object LauncherStateCodec {
         add("wallpaperUri=${settings.wallpaperUri.orEmpty()}")
         add("dockInitialized=${if (settings.dockInitialized) 1 else 0}")
         add("dockPackages=${settings.dockPackages.joinToString(",")}")
+        add("renamedApps=${encodeRenameMap(settings.renamedApps)}")
+        add("hiddenPackages=${settings.hiddenPackages.sorted().joinToString(",")}")
     }.joinToString("\n")
 
     fun decodeSettings(raw: String?): LauncherSettings {
         val lines = raw?.split("\n")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: return LauncherSettings()
         val header = lines.firstOrNull()
-        if (header != SETTINGS_HEADER && header != SETTINGS_HEADER_LEGACY) return LauncherSettings()
+        if (header != SETTINGS_HEADER && header !in SETTINGS_LEGACY_HEADERS) return LauncherSettings()
         val values = lines.drop(1).mapNotNull { line ->
             val separator = line.indexOf('=')
             if (separator <= 0) null else line.substring(0, separator).trim() to line.substring(separator + 1).trim()
@@ -50,6 +55,13 @@ object LauncherStateCodec {
                 ?.filter { it.isNotEmpty() }
                 ?: defaults.dockPackages,
             dockInitialized = values["dockInitialized"] == "1",
+            renamedApps = decodeRenameMap(values["renamedApps"]),
+            hiddenPackages = values["hiddenPackages"]
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.toSet()
+                ?: defaults.hiddenPackages,
         ).sanitized()
     }
 
@@ -75,6 +87,32 @@ object LauncherStateCodec {
         }
         return result
     }
+
+    /** 重命名表用 URL 编码避免标签里的 =、|、换行破坏行格式，按包名排序保证输出确定性。 */
+    private fun encodeRenameMap(renamed: Map<String, String>): String = renamed.entries
+        .sortedBy { it.key }
+        .filter { it.key.isNotBlank() && it.value.isNotBlank() }
+        .joinToString("|") { (packageName, label) -> "${urlEncode(packageName)}=${urlEncode(label)}" }
+
+    private fun decodeRenameMap(raw: String?): Map<String, String> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        val result = LinkedHashMap<String, String>()
+        for (entry in raw.split("|")) {
+            val separator = entry.indexOf('=')
+            if (separator <= 0) continue
+            val packageName = urlDecode(entry.substring(0, separator))?.trim().orEmpty()
+            val label = urlDecode(entry.substring(separator + 1))?.trim().orEmpty()
+            if (packageName.isNotEmpty() && label.isNotEmpty()) result[packageName] = label
+        }
+        return result
+    }
+
+    private fun urlEncode(value: String): String =
+        URLEncoder.encode(value, StandardCharsets.UTF_8.name())
+
+    private fun urlDecode(value: String): String? = runCatching {
+        URLDecoder.decode(value, StandardCharsets.UTF_8.name())
+    }.getOrNull()
 
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T {
         if (name == null) return default

@@ -22,6 +22,11 @@ class LauncherStateCodecTest {
             wallpaperUri = "content://media/picker/0/com.android.providers.media.photopicker/media/123",
             dockPackages = listOf("com.a", "com.b"),
             dockInitialized = true,
+            renamedApps = mapOf(
+                "com.a" to "我的应用 = 测试 | 2",
+                "com.b" to "多行\n名称",
+            ),
+            hiddenPackages = setOf("com.b", "com.c"),
         )
         assertEquals(original, LauncherStateCodec.decodeSettings(LauncherStateCodec.encodeSettings(original)))
     }
@@ -45,6 +50,24 @@ class LauncherStateCodecTest {
             ),
             decoded,
         )
+    }
+
+    @Test
+    fun versionThreeSettingsDecodeWithoutHiddenPackages() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|3\ngridColumns=5\nrenamedApps=com.a=%E6%96%B0%E5%90%8D%E7%A7%B0",
+        )
+        assertEquals(5, decoded.gridColumns)
+        assertEquals(mapOf("com.a" to "新名称"), decoded.renamedApps)
+        assertTrue(decoded.hiddenPackages.isEmpty())
+    }
+
+    @Test
+    fun versionTwoSettingsDecodeWithoutRenamedApps() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|2\ngridColumns=4\nbackground=AURORA\nwallpaperUri=\ndockPackages=\ndockInitialized=0",
+        )
+        assertEquals(LauncherSettings(), decoded)
     }
 
     @Test

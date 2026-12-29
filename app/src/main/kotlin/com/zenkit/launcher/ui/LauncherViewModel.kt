@@ -13,6 +13,7 @@ import com.zenkit.launcher.domain.BackgroundPreset
 import com.zenkit.launcher.domain.DockDefaults
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
+import com.zenkit.launcher.domain.MAX_APP_LABEL_LENGTH
 import com.zenkit.launcher.domain.MAX_DOCK_ITEMS
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
@@ -61,12 +62,23 @@ class LauncherViewModel(
                 store.saveSettings(settings)
             }
         }
+        val prunedRenames = settings.renamedApps.filterKeys { it in installed }
+        if (prunedRenames != settings.renamedApps) {
+            settings = settings.copy(renamedApps = prunedRenames)
+            store.saveSettings(settings)
+        }
+        val prunedHidden = settings.hiddenPackages.filter { it in installed }.toSet()
+        if (prunedHidden != settings.hiddenPackages) {
+            settings = settings.copy(hiddenPackages = prunedHidden)
+            store.saveSettings(settings)
+        }
         val selected = state.selectedApp?.let { old -> loaded.firstOrNull { it.key == old.key } }
         _uiState.value = state.copy(
             isLoading = false,
             apps = loaded,
             settings = settings,
             selectedApp = selected,
+            renameTarget = state.renameTarget?.let { old -> loaded.firstOrNull { it.key == old.key } },
         ).withDerived()
     }
 
@@ -99,6 +111,40 @@ class LauncherViewModel(
 
     fun dismissAppActions() {
         _uiState.update { it.copy(selectedApp = null) }
+    }
+
+    fun requestRename(app: AppEntry) {
+        _uiState.update { it.copy(selectedApp = null, renameTarget = app) }
+    }
+
+    fun cancelRename() {
+        _uiState.update { it.copy(renameTarget = null) }
+    }
+
+    /** 隐藏应用：从桌面网格与底栏移除，可在设置的应用管理里恢复。 */
+    fun hideApp(packageName: String) {
+        updateSettings { it.copy(hiddenPackages = it.hiddenPackages + packageName) }
+        _uiState.update { it.copy(selectedApp = null, renameTarget = null) }
+    }
+
+    fun unhideApp(packageName: String) {
+        updateSettings { it.copy(hiddenPackages = it.hiddenPackages - packageName) }
+    }
+
+    /** 重命名应用；留空或改回原名称时移除自定义名称。 */
+    fun renameApp(packageName: String, newLabel: String) {
+        val base = _uiState.value.apps.firstOrNull { it.packageName == packageName } ?: return
+        val label = newLabel.trim().take(MAX_APP_LABEL_LENGTH)
+        updateSettings { current ->
+            val next = current.renamedApps.toMutableMap()
+            if (label.isEmpty() || label == base.label) {
+                next.remove(packageName)
+            } else {
+                next[packageName] = label
+            }
+            current.copy(renamedApps = next)
+        }
+        _uiState.update { it.copy(renameTarget = null, selectedApp = null) }
     }
 
     fun setQuery(query: String) {
@@ -159,9 +205,16 @@ class LauncherViewModel(
     }
 
     private fun LauncherUiState.withDerived(): LauncherUiState {
-        val dockApps = settings.dockPackages.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
-        val visible = AppSorter.sort(AppSorter.filter(apps, query), settings.sortMode, usage)
-        return copy(dockApps = dockApps, visibleApps = visible)
+        val displayApps = apps.map { app ->
+            settings.renamedApps[app.packageName]?.let { custom -> app.copy(label = custom) } ?: app
+        }
+        val shownApps = displayApps.filter { it.packageName !in settings.hiddenPackages }
+        val dockApps = settings.dockPackages.mapNotNull { pkg -> shownApps.firstOrNull { it.packageName == pkg } }
+        val visible = AppSorter.sort(AppSorter.filter(shownApps, query), settings.sortMode, usage)
+        val hidden = displayApps
+            .filter { it.packageName in settings.hiddenPackages }
+            .sortedBy { it.label.lowercase() }
+        return copy(dockApps = dockApps, visibleApps = visible, hiddenApps = hidden)
     }
 
     private fun showMessage(message: LauncherMessage) {
