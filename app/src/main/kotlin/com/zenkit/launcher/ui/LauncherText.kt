@@ -60,4 +60,8 @@ fun LauncherMessage.textRes(): Int = when (this) {
     LauncherMessage.UNINSTALL_FAILED -> R.string.msg_uninstall_failed
     LauncherMessage.DOCK_FULL -> R.string.msg_dock_full
     LauncherMessage.WALLPAPER_FAILED -> R.string.msg_wallpaper_failed
+    LauncherMessage.BACKUP_EXPORTED -> R.string.msg_backup_exported
+    LauncherMessage.BACKUP_EXPORT_FAILED -> R.string.msg_backup_export_failed
+    LauncherMessage.BACKUP_IMPORTED -> R.string.msg_backup_imported
+    LauncherMessage.BACKUP_INVALID -> R.string.msg_backup_invalid
 }

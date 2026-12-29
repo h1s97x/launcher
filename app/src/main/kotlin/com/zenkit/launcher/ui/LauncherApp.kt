@@ -108,6 +108,24 @@ fun LauncherApp(viewModel: LauncherViewModel) {
             viewModel.reportWallpaperFailed()
         }
     }
+    // 本地备份导出 / 导入：通过系统文件选择器读写用户指定的文本文件，不申请存储权限。
+    val backupExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val payload = viewModel.exportBackup()
+        val ok = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { output ->
+                output.write(payload.toByteArray(Charsets.UTF_8))
+            } ?: error("output stream unavailable")
+        }.isSuccess
+        viewModel.reportBackupExported(ok)
+    }
+    val backupImporter = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val raw = runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+        }.getOrNull()
+        viewModel.importBackup(raw)
+    }
     BackHandler(enabled = state.screen == LauncherScreen.SETTINGS || state.query.isNotEmpty()) {
         if (state.screen == LauncherScreen.SETTINGS) viewModel.navigateHome() else viewModel.setQuery("")
     }
@@ -176,6 +194,12 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                         onPickWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
                         onClearWallpaper = { viewModel.setWallpaper(null) },
                         onUnhideApp = viewModel::unhideApp,
+                        onExportBackup = {
+                            backupExporter.launch("zenkit-launcher-backup.txt")
+                        },
+                        onImportBackup = {
+                            backupImporter.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
+                        },
                     )
                 }
             }

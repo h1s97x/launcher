@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.zenkit.launcher.apps.AppRepository
+import com.zenkit.launcher.data.LauncherBackupCodec
 import com.zenkit.launcher.data.LauncherStore
 import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.domain.AppSorter
@@ -177,6 +178,40 @@ class LauncherViewModel(
     fun setWallpaper(uri: String?) = updateSettings { it.copy(wallpaperUri = uri) }
 
     fun reportWallpaperFailed() = showMessage(LauncherMessage.WALLPAPER_FAILED)
+
+    /** 导出当前设置与使用统计为本地备份文本。 */
+    fun exportBackup(): String {
+        val state = _uiState.value
+        return LauncherBackupCodec.encode(state.settings, state.usage)
+    }
+
+    fun reportBackupExported(success: Boolean) {
+        showMessage(if (success) LauncherMessage.BACKUP_EXPORTED else LauncherMessage.BACKUP_EXPORT_FAILED)
+    }
+
+    /** 从备份文本恢复设置与使用统计；格式无效或损坏时保持原状态并提示。 */
+    fun importBackup(raw: String?): Boolean {
+        val backup = LauncherBackupCodec.decode(raw)
+        if (backup == null) {
+            showMessage(LauncherMessage.BACKUP_INVALID)
+            return false
+        }
+        val settings = backup.settings.sanitized()
+        store.saveSettings(settings)
+        store.saveUsage(backup.usage)
+        _uiState.update {
+            it.copy(
+                settings = settings,
+                usage = backup.usage,
+                query = "",
+                selectedApp = null,
+                renameTarget = null,
+            ).withDerived()
+        }
+        refreshApps()
+        showMessage(LauncherMessage.BACKUP_IMPORTED)
+        return true
+    }
 
     fun toggleDock(packageName: String) {
         val current = _uiState.value.settings.dockPackages

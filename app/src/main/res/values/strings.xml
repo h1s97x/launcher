@@ -84,6 +84,11 @@
     <string name="settings_hidden_title">已隐藏的应用</string>
     <string name="settings_hidden_desc">隐藏的应用不会出现在桌面网格和底栏，可随时在这里恢复；长按桌面应用可重命名或隐藏。</string>
     <string name="settings_hidden_empty">没有隐藏的应用</string>
+    <string name="settings_section_backup">备份与恢复</string>
+    <string name="settings_backup_title">本地备份</string>
+    <string name="settings_backup_desc">把当前设置、底栏、重命名、隐藏与使用统计导出为本地文本文件，或从备份文件恢复；全程不联网、不上传。</string>
+    <string name="settings_backup_export">导出备份</string>
+    <string name="settings_backup_import">导入备份</string>
     <string name="settings_section_dock">底栏</string>
     <string name="settings_dock_title">固定常用应用</string>
     <string name="settings_dock_desc">在桌面长按任意应用，选择「固定到底栏」或「从底栏移除」。当前已固定 %1$d / %2$d 个。</string>
@@ -102,4 +107,8 @@
     <string name="msg_uninstall_failed">无法打开卸载确认页</string>
     <string name="msg_dock_full">底栏已满，最多固定 5 个应用</string>
     <string name="msg_wallpaper_failed">无法读取所选图片，请重新选择</string>
+    <string name="msg_backup_exported">备份已导出</string>
+    <string name="msg_backup_export_failed">无法写入备份文件，请重新选择保存位置</string>
+    <string name="msg_backup_imported">已从备份恢复设置与使用统计</string>
+    <string name="msg_backup_invalid">备份文件无效或已损坏</string>
 </resources>

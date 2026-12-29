@@ -1,6 +1,7 @@
 package com.zenkit.launcher.ui
 
 import com.zenkit.launcher.apps.AppRepository
+import com.zenkit.launcher.data.LauncherBackupCodec
 import com.zenkit.launcher.data.LauncherStore
 import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.domain.AppUsage
@@ -331,6 +332,57 @@ class LauncherViewModelTest {
         vm.reportWallpaperFailed()
         assertEquals(LauncherMessage.WALLPAPER_FAILED, vm.uiState.value.message)
         assertEquals(1L, vm.uiState.value.messageId)
+    }
+
+    @Test
+    fun exportThenImportBackupRestoresSettingsAndUsage() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.setGridColumns(5)
+        vm.setIconShape(IconShape.CIRCLE)
+        vm.renameApp("com.android.camera", "拍照")
+        vm.hideApp("com.android.settings")
+        vm.launchApp(camera)
+        val exported = vm.exportBackup()
+
+        val freshStore = InMemoryStore()
+        val fresh = viewModel(store = freshStore)
+        assertTrue(fresh.importBackup(exported))
+        val state = fresh.uiState.value
+        assertEquals(5, state.settings.gridColumns)
+        assertEquals(IconShape.CIRCLE, state.settings.iconShape)
+        assertEquals("拍照", state.settings.renamedApps["com.android.camera"])
+        assertEquals(setOf("com.android.settings"), state.settings.hiddenPackages)
+        assertEquals(1, state.usage["com.android.camera"]?.launchCount)
+        assertEquals(state.settings, freshStore.settings)
+        assertEquals(state.usage, freshStore.usage)
+        assertEquals(setOf("com.android.camera", "com.android.dialer"), state.visibleApps.map { it.packageName }.toSet())
+        assertEquals("拍照", state.visibleApps.first { it.packageName == "com.android.camera" }.label)
+        assertFalse(state.visibleApps.any { it.packageName == "com.android.settings" })
+        assertEquals(LauncherMessage.BACKUP_IMPORTED, state.message)
+    }
+
+    @Test
+    fun importInvalidBackupKeepsCurrentStateAndReportsMessage() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.setGridColumns(6)
+        val before = vm.uiState.value
+        assertFalse(vm.importBackup("not-a-backup"))
+        val after = vm.uiState.value
+        assertEquals(6, after.settings.gridColumns)
+        assertEquals(before.usage, after.usage)
+        assertEquals(before.settings, store.settings)
+        assertEquals(LauncherMessage.BACKUP_INVALID, after.message)
+    }
+
+    @Test
+    fun backupExportResultReportsSuccessOrFailure() {
+        val vm = viewModel()
+        vm.reportBackupExported(true)
+        assertEquals(LauncherMessage.BACKUP_EXPORTED, vm.uiState.value.message)
+        vm.reportBackupExported(false)
+        assertEquals(LauncherMessage.BACKUP_EXPORT_FAILED, vm.uiState.value.message)
     }
 
     @Test

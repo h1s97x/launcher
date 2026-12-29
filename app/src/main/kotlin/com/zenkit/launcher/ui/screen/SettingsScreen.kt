@@ -87,6 +87,8 @@ fun SettingsScreen(
     onPickWallpaper: () -> Unit,
     onClearWallpaper: () -> Unit,
     onUnhideApp: (String) -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val settings = state.settings
@@ -246,11 +248,41 @@ fun SettingsScreen(
                 }
             }
         }
+        item(key = "section_backup") {
+            StaggerReveal(index = 7) { SectionLabel(stringResource(R.string.settings_section_backup)) }
+        }
+        item(key = "card_backup") {
+            StaggerReveal(index = 8) {
+                LauncherCard {
+                    SettingTitle(
+                        title = stringResource(R.string.settings_backup_title),
+                        desc = stringResource(R.string.settings_backup_desc),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        LauncherActionButton(
+                            text = stringResource(R.string.settings_backup_export),
+                            onClick = onExportBackup,
+                            modifier = Modifier.weight(1f),
+                        )
+                        LauncherActionButton(
+                            text = stringResource(R.string.settings_backup_import),
+                            onClick = onImportBackup,
+                            modifier = Modifier.weight(1f),
+                            primary = false,
+                        )
+                    }
+                }
+            }
+        }
         item(key = "section_dock") {
-            StaggerReveal(index = 7) { SectionLabel(stringResource(R.string.settings_section_dock)) }
+            StaggerReveal(index = 9) { SectionLabel(stringResource(R.string.settings_section_dock)) }
         }
         item(key = "card_dock") {
-            StaggerReveal(index = 8) {
+            StaggerReveal(index = 10) {
                 LauncherCard {
                     Text(
                         text = stringResource(R.string.settings_dock_title),
@@ -279,10 +311,10 @@ fun SettingsScreen(
             }
         }
         item(key = "section_about") {
-            StaggerReveal(index = 9) { SectionLabel(stringResource(R.string.settings_section_about)) }
+            StaggerReveal(index = 11) { SectionLabel(stringResource(R.string.settings_section_about)) }
         }
         item(key = "card_about") {
-            StaggerReveal(index = 10) {
+            StaggerReveal(index = 12) {
                 LauncherCard {
                     InfoRow(
                         label = stringResource(R.string.settings_about_name),
