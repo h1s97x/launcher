@@ -48,6 +48,12 @@
     <string name="icon_size_small">小</string>
     <string name="icon_size_medium">中</string>
     <string name="icon_size_large">大</string>
+    <string name="settings_icon_shape_title">图标形状</string>
+    <string name="settings_icon_shape_desc">同时作用于桌面网格、底栏与长按面板中的应用图标。</string>
+    <string name="icon_shape_rounded">圆角</string>
+    <string name="icon_shape_circle">圆形</string>
+    <string name="icon_shape_squircle">超椭圆</string>
+    <string name="icon_shape_square">方形</string>
     <string name="settings_sort_title">默认排序</string>
     <string name="settings_sort_desc_recent">列表按最近启动时间从新到旧排列，未使用过的应用排在后面。</string>
     <string name="settings_sort_desc_frequency">列表按累计启动次数从多到少排列。</string>

@@ -2,6 +2,7 @@ package com.zenkit.launcher.data
 
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.SortMode
@@ -15,8 +16,13 @@ import java.nio.charset.StandardCharsets
  * 方便单测直接覆盖且不依赖 Android 框架。
  */
 object LauncherStateCodec {
-    private const val SETTINGS_HEADER = "launcher-settings|4"
-    private val SETTINGS_LEGACY_HEADERS = setOf("launcher-settings|1", "launcher-settings|2", "launcher-settings|3")
+    private const val SETTINGS_HEADER = "launcher-settings|5"
+    private val SETTINGS_LEGACY_HEADERS = setOf(
+        "launcher-settings|1",
+        "launcher-settings|2",
+        "launcher-settings|3",
+        "launcher-settings|4",
+    )
     private const val USAGE_HEADER = "launcher-usage|1"
 
     fun encodeSettings(settings: LauncherSettings): String = buildList {
@@ -24,6 +30,7 @@ object LauncherStateCodec {
         add("gridColumns=${settings.gridColumns}")
         add("themeMode=${settings.themeMode.name}")
         add("iconSize=${settings.iconSize.name}")
+        add("iconShape=${settings.iconShape.name}")
         add("sortMode=${settings.sortMode.name}")
         add("background=${settings.background.name}")
         add("wallpaperUri=${settings.wallpaperUri.orEmpty()}")
@@ -46,6 +53,7 @@ object LauncherStateCodec {
             gridColumns = values["gridColumns"]?.toIntOrNull() ?: defaults.gridColumns,
             themeMode = enumOrDefault(values["themeMode"], defaults.themeMode),
             iconSize = enumOrDefault(values["iconSize"], defaults.iconSize),
+            iconShape = enumOrDefault(values["iconShape"], defaults.iconShape),
             sortMode = enumOrDefault(values["sortMode"], defaults.sortMode),
             background = enumOrDefault(values["background"], defaults.background),
             wallpaperUri = values["wallpaperUri"]?.takeIf { it.isNotEmpty() },

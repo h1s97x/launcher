@@ -46,6 +46,7 @@ import com.zenkit.launcher.BuildConfig
 import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.MAX_DOCK_ITEMS
 import com.zenkit.launcher.domain.MAX_GRID_COLUMNS
@@ -79,6 +80,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onGridColumnsChange: (Int) -> Unit,
     onIconSizeChange: (IconSize) -> Unit,
+    onIconShapeChange: (IconShape) -> Unit,
     onSortModeChange: (SortMode) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBackgroundChange: (BackgroundPreset) -> Unit,
@@ -140,6 +142,17 @@ fun SettingsScreen(
                         options = IconSize.entries.map { stringResource(it.labelRes()) },
                         selectedIndex = settings.iconSize.ordinal,
                         onSelect = { onIconSizeChange(IconSize.entries[it]) },
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    SettingTitle(
+                        title = stringResource(R.string.settings_icon_shape_title),
+                        desc = stringResource(R.string.settings_icon_shape_desc),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedControl(
+                        options = IconShape.entries.map { stringResource(it.labelRes()) },
+                        selectedIndex = settings.iconShape.ordinal,
+                        onSelect = { onIconShapeChange(IconShape.entries[it]) },
                     )
                     Spacer(Modifier.height(16.dp))
                     SettingTitle(

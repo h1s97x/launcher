@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.ui.theme.LauncherDesign
 
 /** 长按应用后的底部操作面板：打开、应用信息、重命名、隐藏、固定/移除底栏、卸载。 */
@@ -33,6 +34,7 @@ import com.zenkit.launcher.ui.theme.LauncherDesign
 @Composable
 fun AppActionSheet(
     app: AppEntry,
+    iconShape: IconShape,
     isPinned: Boolean,
     isDockFull: Boolean,
     onDismiss: () -> Unit,
@@ -60,7 +62,7 @@ fun AppActionSheet(
                 .padding(bottom = 18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(app = app, size = 54.dp)
+                AppIcon(app = app, size = 54.dp, iconShape = iconShape)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(

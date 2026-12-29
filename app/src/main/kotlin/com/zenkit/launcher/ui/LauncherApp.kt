@@ -169,6 +169,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                         onBack = viewModel::navigateHome,
                         onGridColumnsChange = viewModel::setGridColumns,
                         onIconSizeChange = viewModel::setIconSize,
+                        onIconShapeChange = viewModel::setIconShape,
                         onSortModeChange = viewModel::setSortMode,
                         onThemeModeChange = viewModel::setThemeMode,
                         onBackgroundChange = viewModel::setBackground,
@@ -196,6 +197,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
             if (selected != null) {
                 AppActionSheet(
                     app = selected,
+                    iconShape = state.settings.iconShape,
                     isPinned = selected.packageName in state.settings.dockPackages,
                     isDockFull = state.isDockFull,
                     onDismiss = viewModel::dismissAppActions,

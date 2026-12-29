@@ -3,6 +3,7 @@ package com.zenkit.launcher.ui
 import androidx.annotation.StringRes
 import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
@@ -19,6 +20,14 @@ fun IconSize.labelRes(): Int = when (this) {
     IconSize.SMALL -> R.string.icon_size_small
     IconSize.MEDIUM -> R.string.icon_size_medium
     IconSize.LARGE -> R.string.icon_size_large
+}
+
+@StringRes
+fun IconShape.labelRes(): Int = when (this) {
+    IconShape.ROUNDED -> R.string.icon_shape_rounded
+    IconShape.CIRCLE -> R.string.icon_shape_circle
+    IconShape.SQUIRCLE -> R.string.icon_shape_squircle
+    IconShape.SQUARE -> R.string.icon_shape_square
 }
 
 @StringRes

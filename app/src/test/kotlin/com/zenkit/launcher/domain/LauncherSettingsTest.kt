@@ -10,11 +10,14 @@ class LauncherSettingsTest {
         assertEquals(4, settings.gridColumns)
         assertEquals(ThemeMode.SYSTEM, settings.themeMode)
         assertEquals(IconSize.MEDIUM, settings.iconSize)
+        assertEquals(IconShape.ROUNDED, settings.iconShape)
         assertEquals(SortMode.RECENT, settings.sortMode)
         assertEquals(BackgroundPreset.AURORA, settings.background)
         assertEquals(null, settings.wallpaperUri)
         assertEquals(emptyList(), settings.dockPackages)
         assertEquals(false, settings.dockInitialized)
+        assertEquals(emptyMap(), settings.renamedApps)
+        assertEquals(emptySet(), settings.hiddenPackages)
     }
 
     @Test

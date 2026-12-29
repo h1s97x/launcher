@@ -2,6 +2,7 @@ package com.zenkit.launcher.data
 
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.SortMode
@@ -17,6 +18,7 @@ class LauncherStateCodecTest {
             gridColumns = 6,
             themeMode = ThemeMode.DARK,
             iconSize = IconSize.LARGE,
+            iconShape = IconShape.SQUIRCLE,
             sortMode = SortMode.FREQUENCY,
             background = BackgroundPreset.SUNSET,
             wallpaperUri = "content://media/picker/0/com.android.providers.media.photopicker/media/123",
@@ -50,6 +52,17 @@ class LauncherStateCodecTest {
             ),
             decoded,
         )
+    }
+
+    @Test
+    fun versionFourSettingsDecodeWithoutIconShape() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|4\ngridColumns=4\niconSize=SMALL\nhiddenPackages=com.b\nrenamedApps=com.a=%E6%96%B0%E5%90%8D%E7%A7%B0",
+        )
+        assertEquals(IconShape.ROUNDED, decoded.iconShape)
+        assertEquals(com.zenkit.launcher.domain.IconSize.SMALL, decoded.iconSize)
+        assertEquals(setOf("com.b"), decoded.hiddenPackages)
+        assertEquals(mapOf("com.a" to "新名称"), decoded.renamedApps)
     }
 
     @Test

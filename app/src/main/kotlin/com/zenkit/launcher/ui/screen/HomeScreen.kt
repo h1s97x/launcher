@@ -163,6 +163,7 @@ fun HomeScreen(
         DockBar(
             apps = state.dockApps,
             iconDp = state.settings.iconSize.dockDp,
+            iconShape = state.settings.iconShape,
             onLaunch = onLaunch,
             onLongClick = onOpenActions,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
@@ -203,6 +204,7 @@ private fun AppGrid(
             AppTile(
                 app = app,
                 iconDp = state.settings.iconSize.iconDp,
+                iconShape = state.settings.iconShape,
                 index = index,
                 onClick = { onLaunch(app) },
                 onLongClick = { onOpenActions(app) },

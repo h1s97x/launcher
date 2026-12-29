@@ -11,6 +11,7 @@ import com.zenkit.launcher.domain.AppSorter
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
 import com.zenkit.launcher.domain.DockDefaults
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.MAX_APP_LABEL_LENGTH
@@ -165,6 +166,8 @@ class LauncherViewModel(
     fun setGridColumns(columns: Int) = updateSettings { it.copy(gridColumns = columns) }
 
     fun setIconSize(size: IconSize) = updateSettings { it.copy(iconSize = size) }
+
+    fun setIconShape(shape: IconShape) = updateSettings { it.copy(iconShape = shape) }
 
     fun setSortMode(mode: SortMode) = updateSettings { it.copy(sortMode = mode) }
 

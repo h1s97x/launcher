@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -41,18 +44,45 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.ui.theme.LauncherDesign
 import com.zenkit.launcher.ui.theme.LauncherMotion
 
-/** 应用图标：有真实图标时裁切铺满，否则用橙色渐变 + 首字母兜底。 */
+/** 连续曲率超椭圆，用于「超椭圆」图标形状。 */
+private val LauncherSquircleShape: Shape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    val r = minOf(w, h) * 0.30f
+    val k = 0.58f
+    moveTo(r, 0f)
+    lineTo(w - r, 0f)
+    cubicTo(w - r + r * k, 0f, w, r - r * k, w, r)
+    lineTo(w, h - r)
+    cubicTo(w, h - r + r * k, w - r + r * k, h, w - r, h)
+    lineTo(r, h)
+    cubicTo(r - r * k, h, 0f, h - r + r * k, 0f, h - r)
+    lineTo(0f, r)
+    cubicTo(0f, r - r * k, r - r * k, 0f, r, 0f)
+    close()
+}
+
+private fun iconShapeFor(shape: IconShape, size: Dp): Shape = when (shape) {
+    IconShape.ROUNDED -> RoundedCornerShape(size * 0.24f)
+    IconShape.CIRCLE -> CircleShape
+    IconShape.SQUIRCLE -> LauncherSquircleShape
+    IconShape.SQUARE -> RoundedCornerShape(size * 0.08f)
+}
+
+/** 应用图标：有真实图标时按所选形状裁切铺满，否则用橙色渐变 + 首字母兜底。 */
 @Composable
 fun AppIcon(
     app: AppEntry,
     size: Dp,
     modifier: Modifier = Modifier,
+    iconShape: IconShape = IconShape.ROUNDED,
 ) {
     val palette = LauncherDesign.palette
-    val shape = RoundedCornerShape(size * 0.24f)
+    val shape = iconShapeFor(iconShape, size)
     Box(
         modifier = modifier
             .size(size)
@@ -97,6 +127,7 @@ fun AppIcon(
 fun AppTile(
     app: AppEntry,
     iconDp: Int,
+    iconShape: IconShape,
     index: Int,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -142,7 +173,7 @@ fun AppTile(
             .padding(horizontal = 2.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AppIcon(app = app, size = iconDp.dp)
+        AppIcon(app = app, size = iconDp.dp, iconShape = iconShape)
         Spacer(Modifier.height(6.dp))
         Text(
             text = app.label,

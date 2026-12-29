@@ -5,6 +5,7 @@ import com.zenkit.launcher.data.LauncherStore
 import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.MAX_APP_LABEL_LENGTH
@@ -202,12 +203,14 @@ class LauncherViewModelTest {
         val vm = viewModel(store = store)
         vm.setGridColumns(99)
         vm.setIconSize(IconSize.LARGE)
+        vm.setIconShape(IconShape.CIRCLE)
         vm.setSortMode(SortMode.FREQUENCY)
         vm.setBackground(BackgroundPreset.VIOLET)
         vm.setThemeMode(ThemeMode.DARK)
         val saved = store.settings
         assertEquals(6, saved.gridColumns)
         assertEquals(IconSize.LARGE, saved.iconSize)
+        assertEquals(IconShape.CIRCLE, saved.iconShape)
         assertEquals(SortMode.FREQUENCY, saved.sortMode)
         assertEquals(BackgroundPreset.VIOLET, saved.background)
         assertEquals(ThemeMode.DARK, saved.themeMode)

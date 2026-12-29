@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.ui.theme.LauncherDesign
 import com.zenkit.launcher.ui.theme.LauncherLargeShape
 import com.zenkit.launcher.ui.theme.LauncherMotion
@@ -40,6 +41,7 @@ import com.zenkit.launcher.ui.theme.viewSwitchTransition
 fun DockBar(
     apps: List<AppEntry>,
     iconDp: Int,
+    iconShape: IconShape,
     onLaunch: (AppEntry) -> Unit,
     onLongClick: (AppEntry) -> Unit,
     modifier: Modifier = Modifier,
@@ -86,6 +88,7 @@ fun DockBar(
                             DockItem(
                                 app = app,
                                 iconDp = iconDp,
+                                iconShape = iconShape,
                                 onLaunch = onLaunch,
                                 onLongClick = onLongClick,
                             )
@@ -102,6 +105,7 @@ fun DockBar(
 private fun DockItem(
     app: AppEntry,
     iconDp: Int,
+    iconShape: IconShape,
     onLaunch: (AppEntry) -> Unit,
     onLongClick: (AppEntry) -> Unit,
 ) {
@@ -128,6 +132,6 @@ private fun DockItem(
             .semantics { contentDescription = app.label }
             .padding(6.dp),
     ) {
-        AppIcon(app = app, size = iconDp.dp)
+        AppIcon(app = app, size = iconDp.dp, iconShape = iconShape)
     }
 }

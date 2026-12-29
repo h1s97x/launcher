@@ -9,6 +9,7 @@ data class LauncherSettings(
     val gridColumns: Int = 4,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val iconSize: IconSize = IconSize.MEDIUM,
+    val iconShape: IconShape = IconShape.ROUNDED,
     val sortMode: SortMode = SortMode.RECENT,
     val background: BackgroundPreset = BackgroundPreset.AURORA,
     val wallpaperUri: String? = null,
