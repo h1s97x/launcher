@@ -5,8 +5,10 @@ import com.zenkit.launcher.apps.UsageStatsRepository
 import com.zenkit.launcher.data.LauncherBackupCodec
 import com.zenkit.launcher.data.LauncherStore
 import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.AppFolder
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconPack
 import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
@@ -28,8 +30,16 @@ class LauncherViewModelTest {
         var launchResult = true
         var infoResult = true
         var uninstallResult = true
+        var packs: List<IconPack> = emptyList()
+        val appliedIconPacks = mutableListOf<String?>()
 
         override fun loadApps(): List<AppEntry> = apps
+
+        override fun iconPacks(): List<IconPack> = packs
+
+        override fun setIconPack(packageName: String?) {
+            appliedIconPacks += packageName
+        }
         override fun launch(app: AppEntry): Boolean {
             launched += app
             return launchResult
@@ -466,6 +476,208 @@ class LauncherViewModelTest {
         assertEquals(repo.stats, state.usage)
         assertEquals(SortMode.RECENT, state.settings.sortMode)
         assertEquals("com.android.settings", state.visibleApps.first().packageName)
+    }
+
+    @Test
+    fun iconPackSelectionPersistsAndReloadsApps() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer)).apply {
+            packs = listOf(IconPack("com.pack.b", "B 图标包"), IconPack("com.pack.a", "A 图标包"))
+        }
+        val store = InMemoryStore()
+        val vm = viewModel(repo, store)
+        assertEquals(repo.packs, vm.uiState.value.iconPacks)
+        assertNull(vm.uiState.value.settings.iconPackPackage)
+        assertEquals(listOf<String?>(null), repo.appliedIconPacks)
+
+        vm.setIconPack("com.pack.a")
+        assertEquals("com.pack.a", vm.uiState.value.settings.iconPackPackage)
+        assertEquals("com.pack.a", store.settings.iconPackPackage)
+        assertEquals("com.pack.a", repo.appliedIconPacks.last())
+
+        vm.setIconPack("com.missing")
+        assertNull(vm.uiState.value.settings.iconPackPackage)
+        assertNull(store.settings.iconPackPackage)
+        assertNull(repo.appliedIconPacks.last())
+
+        vm.setIconPack("com.pack.b")
+        assertEquals("com.pack.b", repo.appliedIconPacks.last())
+        vm.setIconPack(null)
+        assertNull(vm.uiState.value.settings.iconPackPackage)
+        assertNull(repo.appliedIconPacks.last())
+    }
+
+    @Test
+    fun uninstalledIconPackIsPrunedOnRefresh() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer)).apply {
+            packs = listOf(IconPack("com.pack.a", "A 图标包"))
+        }
+        val store = InMemoryStore(settings = LauncherSettings(iconPackPackage = "com.gone"))
+        val vm = viewModel(repo, store)
+        assertNull(vm.uiState.value.settings.iconPackPackage)
+        assertNull(store.settings.iconPackPackage)
+        assertEquals(listOf<String?>(null), repo.appliedIconPacks)
+    }
+
+    @Test
+    fun selectedIconPackAppliedOnNextLaunchFromStore() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer)).apply {
+            packs = listOf(IconPack("com.pack.a", "A 图标包"))
+        }
+        val store = InMemoryStore(settings = LauncherSettings(iconPackPackage = "com.pack.a"))
+        val vm = viewModel(repo, store)
+        assertEquals("com.pack.a", vm.uiState.value.settings.iconPackPackage)
+        assertEquals("com.pack.a", repo.appliedIconPacks.last())
+        assertEquals(listOf("com.pack.a"), vm.uiState.value.iconPacks.map { it.packageName })
+    }
+
+    @Test
+    fun createFolderMovesAppOffGridIntoFolderAndClosesOnLaunch() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.createFolderWithApp(camera.packageName, "工具")
+        val state = vm.uiState.value
+        assertEquals(1, state.folders.size)
+        assertEquals("工具", state.folders.first().folder.name)
+        assertEquals(listOf(camera), state.folders.first().apps)
+        assertEquals(setOf(dialer.packageName, settingsApp.packageName), state.visibleApps.map { it.packageName }.toSet())
+        assertTrue(state.dockApps.any { it.packageName == camera.packageName })
+        assertEquals(state.settings.folders, store.settings.folders)
+
+        val folderId = state.folders.first().folder.id
+        vm.openFolder(folderId)
+        assertEquals(folderId, vm.uiState.value.openFolder?.folder?.id)
+        assertNull(vm.uiState.value.folderPickerTarget)
+
+        vm.setQuery("相")
+        assertEquals(listOf(camera), vm.uiState.value.visibleApps)
+        assertTrue(vm.uiState.value.folders.isEmpty())
+        vm.setQuery("")
+        assertEquals(1, vm.uiState.value.folders.size)
+
+        vm.launchApp(camera)
+        assertNull(vm.uiState.value.openFolderId)
+        assertNull(vm.uiState.value.openFolder)
+    }
+
+    @Test
+    fun moveAppBetweenFoldersDropsEmptySourceFolder() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.createFolderWithApp(camera.packageName, "工具")
+        val firstId = vm.uiState.value.settings.folders.first().id
+        vm.createFolderWithApp(dialer.packageName, "通讯")
+        val secondId = vm.uiState.value.settings.folders.last().id
+        assertEquals(2, vm.uiState.value.folders.size)
+
+        vm.addAppToFolder(camera.packageName, secondId)
+        val state = vm.uiState.value
+        assertEquals(1, state.settings.folders.size)
+        assertEquals(secondId, state.settings.folders.first().id)
+        assertEquals(listOf(dialer.packageName, camera.packageName), state.settings.folders.first().packages)
+        assertEquals(setOf(dialer, camera), state.folders.first().apps.toSet())
+        assertEquals(listOf(settingsApp), state.visibleApps)
+
+        vm.addAppToFolder(camera.packageName, "missing-folder")
+        assertEquals(listOf(settingsApp), vm.uiState.value.visibleApps)
+
+        vm.requestMoveToFolder(settingsApp)
+        assertEquals(settingsApp, vm.uiState.value.folderPickerTarget)
+        vm.dismissFolderPicker()
+        assertNull(vm.uiState.value.folderPickerTarget)
+        assertTrue(firstId != secondId)
+    }
+
+    @Test
+    fun blankFolderNameFallsBackToDefaultAndLongNameIsTrimmed() {
+        val vm = viewModel()
+        vm.createFolderWithApp(camera.packageName, "   ")
+        assertEquals("文件夹", vm.uiState.value.settings.folders.first().name)
+        vm.createFolderWithApp(dialer.packageName, "一".repeat(40))
+        assertEquals(20, vm.uiState.value.settings.folders.last().name.length)
+    }
+
+    @Test
+    fun removeAppFromFolderReturnsItToGridAndRemovesEmptyFolder() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.createFolderWithApp(camera.packageName, "工具")
+        vm.removeAppFromFolder(camera.packageName)
+        val state = vm.uiState.value
+        assertTrue(state.settings.folders.isEmpty())
+        assertTrue(state.folders.isEmpty())
+        assertEquals(3, state.visibleApps.size)
+        assertTrue(store.settings.folders.isEmpty())
+
+        vm.removeAppFromFolder(settingsApp.packageName)
+        assertEquals(3, vm.uiState.value.visibleApps.size)
+    }
+
+    @Test
+    fun deleteFolderRestoresAppsAndClosesOpenFolder() {
+        val vm = viewModel()
+        vm.createFolderWithApp(camera.packageName, "工具")
+        val folderId = vm.uiState.value.settings.folders.first().id
+        vm.openFolder(folderId)
+        assertEquals(folderId, vm.uiState.value.openFolder?.folder?.id)
+        vm.deleteFolder(folderId)
+        val state = vm.uiState.value
+        assertNull(state.openFolderId)
+        assertNull(state.openFolder)
+        assertTrue(state.folders.isEmpty())
+        assertEquals(3, state.visibleApps.size)
+        vm.closeFolder()
+        assertNull(vm.uiState.value.openFolder)
+    }
+
+    @Test
+    fun hidingFolderAppHidesEmptyFolderButKeepsMembershipForUnhide() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.createFolderWithApp(camera.packageName, "工具")
+        vm.hideApp(camera.packageName)
+        var state = vm.uiState.value
+        assertTrue(state.folders.isEmpty())
+        assertEquals(2, state.visibleApps.size)
+        assertEquals(1, state.settings.folders.size)
+        assertEquals(listOf(camera.packageName), state.settings.folders.first().packages)
+
+        vm.unhideApp(camera.packageName)
+        state = vm.uiState.value
+        assertEquals(1, state.folders.size)
+        assertEquals(listOf(camera), state.folders.first().apps)
+    }
+
+    @Test
+    fun refreshPrunesUninstalledAppsFromFolders() {
+        val repo = FakeRepository(listOf(camera, settingsApp, dialer))
+        val store = InMemoryStore()
+        val vm = viewModel(repo, store)
+        vm.createFolderWithApp(camera.packageName, "工具")
+        vm.createFolderWithApp(dialer.packageName, "通讯")
+        assertEquals(2, store.settings.folders.size)
+
+        repo.apps = listOf(camera, settingsApp)
+        vm.refreshApps()
+        assertEquals(1, vm.uiState.value.settings.folders.size)
+        assertEquals("工具", vm.uiState.value.settings.folders.first().name)
+
+        repo.apps = listOf(settingsApp)
+        vm.refreshApps()
+        assertTrue(vm.uiState.value.settings.folders.isEmpty())
+        assertEquals(listOf(settingsApp), vm.uiState.value.visibleApps)
+    }
+
+    @Test
+    fun folderMembershipSurvivesBackupRoundTrip() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        vm.createFolderWithApp(camera.packageName, "工具")
+        val exported = vm.exportBackup()
+        val fresh = viewModel(store = InMemoryStore())
+        assertTrue(fresh.importBackup(exported))
+        assertEquals(vm.uiState.value.settings.folders, fresh.uiState.value.settings.folders)
+        assertEquals(1, fresh.uiState.value.folders.size)
+        assertEquals(listOf(camera), fresh.uiState.value.folders.first().apps)
     }
 
     @Test

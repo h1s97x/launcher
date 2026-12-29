@@ -34,11 +34,13 @@ import androidx.compose.ui.unit.dp
 import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.domain.SortMode
+import com.zenkit.launcher.ui.FolderSummary
 import com.zenkit.launcher.ui.LauncherUiState
 import com.zenkit.launcher.ui.components.AppTile
 import com.zenkit.launcher.ui.components.AppsGlyph
 import com.zenkit.launcher.ui.components.CircleIconButton
 import com.zenkit.launcher.ui.components.DockBar
+import com.zenkit.launcher.ui.components.FolderTile
 import com.zenkit.launcher.ui.components.LauncherActionButton
 import com.zenkit.launcher.ui.components.LauncherEmptyState
 import com.zenkit.launcher.ui.components.LauncherLoadingState
@@ -67,6 +69,7 @@ fun HomeScreen(
     onOpenActions: (AppEntry) -> Unit,
     onOpenSettings: () -> Unit,
     onSortChange: (SortMode) -> Unit,
+    onOpenFolder: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -110,14 +113,19 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.size(12.dp))
-                AppCountBadge(text = stringResource(R.string.home_app_count, state.visibleApps.size))
+                AppCountBadge(
+                    text = stringResource(
+                        R.string.home_app_count,
+                        state.visibleApps.size + state.folders.sumOf { it.apps.size },
+                    ),
+                )
             }
         }
         val body = when {
             state.isLoading -> HomeBody.Loading
             state.apps.isEmpty() -> HomeBody.NoApps
-            state.visibleApps.isEmpty() && state.query.isBlank() && state.settings.hiddenPackages.isNotEmpty() -> HomeBody.AllHidden
-            state.visibleApps.isEmpty() -> HomeBody.NoResults
+            state.visibleApps.isEmpty() && state.folders.isEmpty() && state.query.isBlank() && state.settings.hiddenPackages.isNotEmpty() -> HomeBody.AllHidden
+            state.visibleApps.isEmpty() && state.folders.isEmpty() -> HomeBody.NoResults
             else -> HomeBody.Grid
         }
         AnimatedContent(
@@ -157,7 +165,12 @@ fun HomeScreen(
                         )
                     },
                 )
-                HomeBody.Grid -> AppGrid(state = state, onLaunch = onLaunch, onOpenActions = onOpenActions)
+                HomeBody.Grid -> AppGrid(
+                    state = state,
+                    onLaunch = onLaunch,
+                    onOpenActions = onOpenActions,
+                    onOpenFolder = onOpenFolder,
+                )
             }
         }
         DockBar(
@@ -187,12 +200,24 @@ private fun AppCountBadge(text: String) {
     )
 }
 
+private sealed interface HomeGridItem {
+    data class Folder(val summary: FolderSummary) : HomeGridItem
+    data class App(val app: AppEntry) : HomeGridItem
+}
+
 @Composable
 private fun AppGrid(
     state: LauncherUiState,
     onLaunch: (AppEntry) -> Unit,
     onOpenActions: (AppEntry) -> Unit,
+    onOpenFolder: (String) -> Unit,
 ) {
+    val items = remember(state.folders, state.visibleApps) {
+        buildList {
+            state.folders.forEach { add(HomeGridItem.Folder(it)) }
+            state.visibleApps.forEach { add(HomeGridItem.App(it)) }
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Fixed(state.settings.gridColumns),
         modifier = Modifier.fillMaxSize(),
@@ -200,16 +225,33 @@ private fun AppGrid(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        itemsIndexed(state.visibleApps, key = { _, app -> app.key }) { index, app ->
-            AppTile(
-                app = app,
-                iconDp = state.settings.iconSize.iconDp,
-                iconShape = state.settings.iconShape,
-                index = index,
-                onClick = { onLaunch(app) },
-                onLongClick = { onOpenActions(app) },
-                modifier = Modifier.animateItem(),
-            )
+        itemsIndexed(
+            items,
+            key = { _, item ->
+                when (item) {
+                    is HomeGridItem.Folder -> "folder:${item.summary.folder.id}"
+                    is HomeGridItem.App -> "app:${item.app.key}"
+                }
+            },
+        ) { index, item ->
+            when (item) {
+                is HomeGridItem.Folder -> FolderTile(
+                    summary = item.summary,
+                    iconDp = state.settings.iconSize.iconDp,
+                    iconShape = state.settings.iconShape,
+                    onClick = { onOpenFolder(item.summary.folder.id) },
+                    modifier = Modifier.animateItem(),
+                )
+                is HomeGridItem.App -> AppTile(
+                    app = item.app,
+                    iconDp = state.settings.iconSize.iconDp,
+                    iconShape = state.settings.iconShape,
+                    index = index,
+                    onClick = { onLaunch(item.app) },
+                    onLongClick = { onOpenActions(item.app) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
     }
 }

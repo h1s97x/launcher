@@ -25,6 +25,16 @@
     <string name="action_open">打开应用</string>
     <string name="action_app_info">应用信息</string>
     <string name="action_rename">重命名</string>
+    <string name="action_move_to_folder">添加到文件夹</string>
+    <string name="action_remove_from_folder">移出文件夹</string>
+    <string name="action_close">关闭</string>
+    <string name="folder_picker_title">添加到文件夹</string>
+    <string name="folder_picker_existing">选择已有文件夹</string>
+    <string name="folder_picker_new_hint">或输入新文件夹名称</string>
+    <string name="folder_picker_create">新建文件夹</string>
+    <string name="folder_name_default">文件夹</string>
+    <string name="folder_app_count">共 %1$d 个应用</string>
+    <string name="folder_delete">解散文件夹</string>
     <string name="action_hide">隐藏应用</string>
     <string name="action_unhide">取消隐藏</string>
     <string name="action_pin_dock">固定到底栏</string>
@@ -54,6 +64,10 @@
     <string name="icon_shape_circle">圆形</string>
     <string name="icon_shape_squircle">超椭圆</string>
     <string name="icon_shape_square">方形</string>
+    <string name="settings_icon_pack_title">图标包</string>
+    <string name="settings_icon_pack_desc">选择已安装的图标包替换应用图标（读取图标包的 appfilter 映射），未覆盖的应用回退系统图标。</string>
+    <string name="icon_pack_default">系统默认</string>
+    <string name="icon_pack_empty">未检测到已安装的图标包（需支持 ADW 图标包主题声明 org.adw.launcher.THEMES）。</string>
     <string name="usage_source_local">本地统计</string>
     <string name="usage_source_system">系统统计</string>
     <string name="settings_usage_source_title">使用统计来源</string>

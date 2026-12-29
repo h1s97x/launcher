@@ -237,3 +237,21 @@ fun EyeOffGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.c
         drawLine(tint, Offset(5f * u, 19f * u), Offset(19f * u, 5f * u), sw, StrokeCap.Round)
     }
 }
+
+@Composable
+fun FolderGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val stroke = Stroke(1.9f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path().apply {
+            moveTo(3.4f * u, 7.2f * u)
+            lineTo(9.2f * u, 7.2f * u)
+            lineTo(11f * u, 9.4f * u)
+            lineTo(20.6f * u, 9.4f * u)
+            lineTo(20.6f * u, 19f * u)
+            lineTo(3.4f * u, 19f * u)
+            close()
+        }
+        drawPath(path, tint, style = stroke)
+    }
+}

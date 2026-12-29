@@ -14,8 +14,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -49,9 +52,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.MAX_FOLDER_NAME_LENGTH
 import com.zenkit.launcher.domain.MAX_APP_LABEL_LENGTH
 import com.zenkit.launcher.domain.ThemeMode
 import com.zenkit.launcher.ui.components.AppActionSheet
+import com.zenkit.launcher.ui.components.FolderOverlay
+import com.zenkit.launcher.ui.components.FolderPickerContent
 import com.zenkit.launcher.ui.screen.HomeScreen
 import com.zenkit.launcher.ui.screen.SettingsScreen
 import com.zenkit.launcher.ui.theme.LauncherDesign
@@ -181,6 +187,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                         onOpenActions = viewModel::openAppActions,
                         onOpenSettings = viewModel::navigateToSettings,
                         onSortChange = viewModel::setSortMode,
+                        onOpenFolder = viewModel::openFolder,
                     )
 
                     LauncherScreen.SETTINGS -> SettingsScreen(
@@ -189,6 +196,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                         onGridColumnsChange = viewModel::setGridColumns,
                         onIconSizeChange = viewModel::setIconSize,
                         onIconShapeChange = viewModel::setIconShape,
+                        onIconPackChange = viewModel::setIconPack,
                         onSortModeChange = viewModel::setSortMode,
                         onUsageSourceChange = viewModel::setUsageSource,
                         onOpenUsageAccess = {
@@ -235,11 +243,47 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                     onOpen = { viewModel.launchApp(selected) },
                     onAppInfo = { viewModel.openAppInfo(selected) },
                     onRename = { viewModel.requestRename(selected) },
+                    onMoveToFolder = if (state.settings.folders.any { selected.packageName in it.packages }) {
+                        null
+                    } else {
+                        { viewModel.requestMoveToFolder(selected) }
+                    },
+                    onRemoveFromFolder = if (state.settings.folders.any { selected.packageName in it.packages }) {
+                        { viewModel.removeAppFromFolder(selected.packageName) }
+                    } else {
+                        null
+                    },
                     onHide = { viewModel.hideApp(selected.packageName) },
                     onToggleDock = { viewModel.toggleDock(selected.packageName) },
                     onUninstall = { viewModel.uninstallApp(selected) },
                 )
             }
+        }
+        val openFolder = state.openFolder
+        if (openFolder != null) {
+            FolderOverlay(
+                summary = openFolder,
+                iconDp = state.settings.iconSize.iconDp,
+                iconShape = state.settings.iconShape,
+                onDismiss = viewModel::closeFolder,
+                onLaunch = viewModel::launchApp,
+                onOpenActions = viewModel::openAppActions,
+                onDeleteFolder = { viewModel.deleteFolder(openFolder.folder.id) },
+            )
+        }
+        val folderPickerTarget = state.folderPickerTarget
+        if (folderPickerTarget != null) {
+            FolderPickerDialog(
+                app = folderPickerTarget,
+                folders = state.settings.folders,
+                onDismiss = viewModel::dismissFolderPicker,
+                onSelectFolder = { folderId ->
+                    viewModel.addAppToFolder(folderPickerTarget.packageName, folderId)
+                },
+                onCreateFolder = { name ->
+                    viewModel.createFolderWithApp(folderPickerTarget.packageName, name)
+                },
+            )
         }
         val renameTarget = state.renameTarget
         if (renameTarget != null) {
@@ -281,6 +325,60 @@ private fun RenameAppDialog(
         confirmButton = {
             TextButton(onClick = { onConfirm(label) }) {
                 Text(text = stringResource(R.string.action_save), color = colors.primary)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.action_cancel), color = palette.mutedText)
+            }
+        },
+    )
+}
+
+/** 移入文件夹对话框：选择已有文件夹，或输入名称新建文件夹。 */
+@Composable
+private fun FolderPickerDialog(
+    app: AppEntry,
+    folders: List<com.zenkit.launcher.domain.AppFolder>,
+    onDismiss: () -> Unit,
+    onSelectFolder: (String) -> Unit,
+    onCreateFolder: (String) -> Unit,
+) {
+    val palette = LauncherDesign.palette
+    val colors = MaterialTheme.colorScheme
+    var newName by remember(app.key) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.card,
+        titleContentColor = colors.onSurface,
+        textContentColor = colors.onSurface,
+        shape = RoundedCornerShape(26.dp),
+        title = {
+            Text(
+                text = stringResource(R.string.folder_picker_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = app.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.mutedText,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(8.dp))
+                FolderPickerContent(
+                    folders = folders,
+                    newName = newName,
+                    onNewNameChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) newName = it },
+                    onSelectFolder = onSelectFolder,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onCreateFolder(newName) }) {
+                Text(text = stringResource(R.string.folder_picker_create), color = colors.primary)
             }
         },
         dismissButton = {

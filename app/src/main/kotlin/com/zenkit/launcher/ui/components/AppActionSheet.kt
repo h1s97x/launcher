@@ -41,6 +41,8 @@ fun AppActionSheet(
     onOpen: () -> Unit,
     onAppInfo: () -> Unit,
     onRename: () -> Unit,
+    onMoveToFolder: (() -> Unit)? = null,
+    onRemoveFromFolder: (() -> Unit)? = null,
     onHide: () -> Unit,
     onToggleDock: () -> Unit,
     onUninstall: () -> Unit,
@@ -95,6 +97,18 @@ fun AppActionSheet(
                 label = stringResource(R.string.action_rename),
                 onClick = onRename,
             ) { tint -> EditGlyph(Modifier.size(20.dp), tint) }
+            if (onMoveToFolder != null) {
+                SheetAction(
+                    label = stringResource(R.string.action_move_to_folder),
+                    onClick = onMoveToFolder,
+                ) { tint -> FolderGlyph(Modifier.size(20.dp), tint) }
+            }
+            if (onRemoveFromFolder != null) {
+                SheetAction(
+                    label = stringResource(R.string.action_remove_from_folder),
+                    onClick = onRemoveFromFolder,
+                ) { tint -> FolderGlyph(Modifier.size(20.dp), tint) }
+            }
             SheetAction(
                 label = stringResource(R.string.action_hide),
                 onClick = onHide,

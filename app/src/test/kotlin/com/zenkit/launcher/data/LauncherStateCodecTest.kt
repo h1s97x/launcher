@@ -1,5 +1,6 @@
 package com.zenkit.launcher.data
 
+import com.zenkit.launcher.domain.AppFolder
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
 import com.zenkit.launcher.domain.IconShape
@@ -10,6 +11,7 @@ import com.zenkit.launcher.domain.ThemeMode
 import com.zenkit.launcher.domain.UsageSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LauncherStateCodecTest {
@@ -20,6 +22,7 @@ class LauncherStateCodecTest {
             themeMode = ThemeMode.DARK,
             iconSize = IconSize.LARGE,
             iconShape = IconShape.SQUIRCLE,
+            iconPackPackage = "com.example.iconpack",
             sortMode = SortMode.FREQUENCY,
             usageSource = UsageSource.SYSTEM,
             background = BackgroundPreset.SUNSET,
@@ -31,6 +34,10 @@ class LauncherStateCodecTest {
                 "com.b" to "多行\n名称",
             ),
             hiddenPackages = setOf("com.b", "com.c"),
+            folders = listOf(
+                AppFolder(id = "folder-1", name = "工具: 文件夹", packages = listOf("com.a", "com.b")),
+                AppFolder(id = "folder-2", name = "社交", packages = listOf("com.c")),
+            ),
         )
         assertEquals(original, LauncherStateCodec.decodeSettings(LauncherStateCodec.encodeSettings(original)))
     }
@@ -54,6 +61,37 @@ class LauncherStateCodecTest {
             ),
             decoded,
         )
+    }
+
+    @Test
+    fun versionSevenSettingsDecodeWithoutFolders() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|7\ngridColumns=4\niconPackPackage=com.pack\nusageSource=SYSTEM",
+        )
+        assertTrue(decoded.folders.isEmpty())
+        assertEquals("com.pack", decoded.iconPackPackage)
+        assertEquals(UsageSource.SYSTEM, decoded.usageSource)
+    }
+
+    @Test
+    fun malformedFoldersPayloadIsIgnoredOnDecode() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|8\ngridColumns=4\nfolders=bad-entry;folder-1:%E5%B7%A5%E5%85%B7:com.a,com.b;folder-2:%20:com.c",
+        )
+        assertEquals(1, decoded.folders.size)
+        assertEquals("folder-1", decoded.folders.first().id)
+        assertEquals("工具", decoded.folders.first().name)
+        assertEquals(listOf("com.a", "com.b"), decoded.folders.first().packages)
+    }
+
+    @Test
+    fun versionSixSettingsDecodeWithoutIconPack() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|6\ngridColumns=4\nusageSource=SYSTEM\niconShape=CIRCLE",
+        )
+        assertNull(decoded.iconPackPackage)
+        assertEquals(UsageSource.SYSTEM, decoded.usageSource)
+        assertEquals(IconShape.CIRCLE, decoded.iconShape)
     }
 
     @Test

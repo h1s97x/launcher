@@ -1,5 +1,6 @@
 package com.zenkit.launcher.data
 
+import com.zenkit.launcher.domain.AppFolder
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
 import com.zenkit.launcher.domain.IconShape
@@ -17,13 +18,15 @@ import java.nio.charset.StandardCharsets
  * 方便单测直接覆盖且不依赖 Android 框架。
  */
 object LauncherStateCodec {
-    private const val SETTINGS_HEADER = "launcher-settings|6"
+    private const val SETTINGS_HEADER = "launcher-settings|8"
     private val SETTINGS_LEGACY_HEADERS = setOf(
         "launcher-settings|1",
         "launcher-settings|2",
         "launcher-settings|3",
         "launcher-settings|4",
         "launcher-settings|5",
+        "launcher-settings|6",
+        "launcher-settings|7",
     )
     private const val USAGE_HEADER = "launcher-usage|1"
 
@@ -35,12 +38,14 @@ object LauncherStateCodec {
         add("iconShape=${settings.iconShape.name}")
         add("sortMode=${settings.sortMode.name}")
         add("usageSource=${settings.usageSource.name}")
+        add("iconPackPackage=${settings.iconPackPackage.orEmpty()}")
         add("background=${settings.background.name}")
         add("wallpaperUri=${settings.wallpaperUri.orEmpty()}")
         add("dockInitialized=${if (settings.dockInitialized) 1 else 0}")
         add("dockPackages=${settings.dockPackages.joinToString(",")}")
         add("renamedApps=${encodeRenameMap(settings.renamedApps)}")
         add("hiddenPackages=${settings.hiddenPackages.sorted().joinToString(",")}")
+        add("folders=${encodeFolders(settings.folders)}")
     }.joinToString("\n")
 
     fun decodeSettings(raw: String?): LauncherSettings {
@@ -59,6 +64,7 @@ object LauncherStateCodec {
             iconShape = enumOrDefault(values["iconShape"], defaults.iconShape),
             sortMode = enumOrDefault(values["sortMode"], defaults.sortMode),
             usageSource = enumOrDefault(values["usageSource"], defaults.usageSource),
+            iconPackPackage = values["iconPackPackage"]?.trim()?.takeIf { it.isNotEmpty() },
             background = enumOrDefault(values["background"], defaults.background),
             wallpaperUri = values["wallpaperUri"]?.takeIf { it.isNotEmpty() },
             dockPackages = values["dockPackages"]
@@ -74,6 +80,7 @@ object LauncherStateCodec {
                 ?.filter { it.isNotEmpty() }
                 ?.toSet()
                 ?: defaults.hiddenPackages,
+            folders = decodeFolders(values["folders"]),
         ).sanitized()
     }
 
@@ -98,6 +105,34 @@ object LauncherStateCodec {
             result[packageName] = AppUsage(launchCount = count, lastLaunchedAt = last)
         }
         return result
+    }
+
+    /** 文件夹按 `id:name:包名1,包名2` 分项 URL 编码后以 `;` 分隔，避免名称中的分隔符破坏格式。 */
+    private fun encodeFolders(folders: List<AppFolder>): String = folders
+        .filter { it.id.isNotBlank() && it.name.isNotBlank() }
+        .joinToString(";") { folder ->
+            listOf(
+                urlEncode(folder.id),
+                urlEncode(folder.name),
+                urlEncode(folder.packages.joinToString(",")),
+            ).joinToString(":")
+        }
+
+    private fun decodeFolders(raw: String?): List<AppFolder> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split(";").mapNotNull { entry ->
+            if (entry.isBlank()) return@mapNotNull null
+            val parts = entry.split(":")
+            if (parts.size < 3) return@mapNotNull null
+            val id = urlDecode(parts[0])?.trim().orEmpty()
+            val name = urlDecode(parts[1])?.trim().orEmpty()
+            val packages = urlDecode(parts.drop(2).joinToString(":"))
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+            if (id.isEmpty() || name.isEmpty()) null else AppFolder(id = id, name = name, packages = packages)
+        }
     }
 
     /** 重命名表用 URL 编码避免标签里的 =、|、换行破坏行格式，按包名排序保证输出确定性。 */

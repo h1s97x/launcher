@@ -9,10 +9,15 @@ import com.zenkit.launcher.apps.UsageStatsRepository
 import com.zenkit.launcher.data.LauncherBackupCodec
 import com.zenkit.launcher.data.LauncherStore
 import com.zenkit.launcher.domain.AppEntry
+import com.zenkit.launcher.domain.AppFolder
+import com.zenkit.launcher.domain.DEFAULT_FOLDER_NAME
+import com.zenkit.launcher.domain.MAX_FOLDER_APPS
+import com.zenkit.launcher.domain.MAX_FOLDER_NAME_LENGTH
 import com.zenkit.launcher.domain.AppSorter
 import com.zenkit.launcher.domain.AppUsage
 import com.zenkit.launcher.domain.BackgroundPreset
 import com.zenkit.launcher.domain.DockDefaults
+import com.zenkit.launcher.domain.IconPack
 import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
@@ -48,11 +53,17 @@ class LauncherViewModel(
 
     /** 重新扫描已安装应用；首次进入时初始化底栏，卸载后清理失效的底栏项。 */
     fun refreshApps() {
+        val state = _uiState.value
+        var settings = state.settings
+        val iconPacks = runCatching { repository.iconPacks() }.getOrDefault(emptyList())
+        if (settings.iconPackPackage != null && iconPacks.none { it.packageName == settings.iconPackPackage }) {
+            settings = settings.copy(iconPackPackage = null)
+            store.saveSettings(settings)
+        }
+        repository.setIconPack(settings.iconPackPackage)
         val loaded = runCatching { repository.loadApps() }
             .getOrDefault(emptyList())
             .sortedWith(compareBy<AppEntry> { it.packageName }.thenBy { it.activityName })
-        val state = _uiState.value
-        var settings = state.settings
         val installed = loaded.map { it.packageName }.toSet()
         if (!settings.dockInitialized && loaded.isNotEmpty()) {
             settings = settings.copy(
@@ -77,13 +88,20 @@ class LauncherViewModel(
             settings = settings.copy(hiddenPackages = prunedHidden)
             store.saveSettings(settings)
         }
+        val prunedFolders = pruneFolders(settings.folders, installed)
+        if (prunedFolders != settings.folders) {
+            settings = settings.copy(folders = prunedFolders)
+            store.saveSettings(settings)
+        }
         val selected = state.selectedApp?.let { old -> loaded.firstOrNull { it.key == old.key } }
         _uiState.value = state.copy(
             isLoading = false,
             apps = loaded,
             settings = settings,
+            iconPacks = iconPacks,
             selectedApp = selected,
             renameTarget = state.renameTarget?.let { old -> loaded.firstOrNull { it.key == old.key } },
+            folderPickerTarget = state.folderPickerTarget?.let { old -> loaded.firstOrNull { it.key == old.key } },
         ).withDerived()
         reloadUsage()
     }
@@ -102,6 +120,7 @@ class LauncherViewModel(
                 usage = it.systemUsage ?: usage,
                 query = "",
                 selectedApp = null,
+                openFolderId = null,
             ).withDerived()
         }
     }
@@ -160,6 +179,85 @@ class LauncherViewModel(
         _uiState.update { it.copy(renameTarget = null, selectedApp = null) }
     }
 
+    /** 打开「移入文件夹」选择框。 */
+    fun requestMoveToFolder(app: AppEntry) {
+        _uiState.update { it.copy(selectedApp = null, renameTarget = null, folderPickerTarget = app) }
+    }
+
+    fun dismissFolderPicker() {
+        _uiState.update { it.copy(folderPickerTarget = null) }
+    }
+
+    /** 把应用移入已有文件夹（从其他文件夹移除后追加到目标文件夹）。 */
+    fun addAppToFolder(packageName: String, folderId: String) {
+        if (_uiState.value.settings.folders.none { it.id == folderId }) return
+        updateSettings { current ->
+            val folders = current.folders.map { folder ->
+                when {
+                    folder.id == folderId -> {
+                        val next = (folder.packages - packageName) + packageName
+                        folder.copy(packages = next.take(MAX_FOLDER_APPS))
+                    }
+                    packageName in folder.packages -> folder.copy(packages = folder.packages - packageName)
+                    else -> folder
+                }
+            }
+            current.copy(folders = folders)
+        }
+        _uiState.update { it.copy(folderPickerTarget = null) }
+    }
+
+    /** 新建文件夹并把应用移入其中。 */
+    fun createFolderWithApp(packageName: String, name: String) {
+        val folderName = name.trim().take(MAX_FOLDER_NAME_LENGTH).ifEmpty { DEFAULT_FOLDER_NAME }
+        val existing = _uiState.value.settings.folders
+        val id = generateFolderId(existing.map { it.id }.toSet())
+        updateSettings { current ->
+            val folders = current.folders.map { folder ->
+                if (packageName in folder.packages) folder.copy(packages = folder.packages - packageName) else folder
+            } + AppFolder(id = id, name = folderName, packages = listOf(packageName))
+            current.copy(folders = folders)
+        }
+        _uiState.update { it.copy(folderPickerTarget = null) }
+    }
+
+    /** 从所在文件夹移出应用到桌面网格；文件夹变空时自动移除。 */
+    fun removeAppFromFolder(packageName: String) {
+        updateSettings { current ->
+            val folders = current.folders.mapNotNull { folder ->
+                if (packageName !in folder.packages) {
+                    folder
+                } else {
+                    val remaining = folder.packages - packageName
+                    if (remaining.isEmpty()) null else folder.copy(packages = remaining)
+                }
+            }
+            current.copy(folders = folders)
+        }
+        _uiState.update { it.copy(selectedApp = null) }
+    }
+
+    /** 解散文件夹：其中应用全部回到桌面网格。 */
+    fun deleteFolder(folderId: String) {
+        updateSettings { current ->
+            current.copy(folders = current.folders.filterNot { it.id == folderId })
+        }
+        _uiState.update {
+            it.copy(
+                selectedApp = null,
+                openFolderId = if (it.openFolderId == folderId) null else it.openFolderId,
+            ).withDerived()
+        }
+    }
+
+    fun openFolder(folderId: String) {
+        _uiState.update { it.copy(openFolderId = folderId, selectedApp = null, renameTarget = null).withDerived() }
+    }
+
+    fun closeFolder() {
+        _uiState.update { it.copy(openFolderId = null, selectedApp = null, renameTarget = null).withDerived() }
+    }
+
     fun setQuery(query: String) {
         if (_uiState.value.query == query) return
         _uiState.update { it.copy(query = query).withDerived() }
@@ -180,6 +278,13 @@ class LauncherViewModel(
     fun setIconSize(size: IconSize) = updateSettings { it.copy(iconSize = size) }
 
     fun setIconShape(shape: IconShape) = updateSettings { it.copy(iconShape = shape) }
+
+    /** 切换图标包；传 null 或未安装的包时回退系统默认图标，并重新加载应用图标。 */
+    fun setIconPack(packageName: String?) {
+        val valid = packageName?.trim()?.takeIf { pkg -> _uiState.value.iconPacks.any { it.packageName == pkg } }
+        updateSettings { it.copy(iconPackPackage = valid) }
+        refreshApps()
+    }
 
     fun setSortMode(mode: SortMode) = updateSettings { it.copy(sortMode = mode) }
 
@@ -268,12 +373,48 @@ class LauncherViewModel(
         }
         val shownApps = displayApps.filter { it.packageName !in settings.hiddenPackages }
         val dockApps = settings.dockPackages.mapNotNull { pkg -> shownApps.firstOrNull { it.packageName == pkg } }
-        val visible = AppSorter.sort(AppSorter.filter(shownApps, query), settings.sortMode, usage)
+        val assignedPackages = settings.folders.flatMap { it.packages }.toSet()
+        val folderSummaries = if (query.isBlank()) {
+            settings.folders.mapNotNull { folder ->
+                val apps = folder.packages.mapNotNull { pkg -> shownApps.firstOrNull { it.packageName == pkg } }
+                if (apps.isEmpty()) null else FolderSummary(folder = folder, apps = apps)
+            }
+        } else {
+            emptyList()
+        }
+        val gridCandidates = if (query.isBlank()) {
+            shownApps.filter { it.packageName !in assignedPackages }
+        } else {
+            shownApps
+        }
+        val visible = AppSorter.sort(AppSorter.filter(gridCandidates, query), settings.sortMode, usage)
         val hidden = displayApps
             .filter { it.packageName in settings.hiddenPackages }
             .sortedBy { it.label.lowercase() }
-        return copy(dockApps = dockApps, visibleApps = visible, hiddenApps = hidden)
+        val openFolder = folderSummaries.firstOrNull { it.folder.id == openFolderId }
+        return copy(
+            dockApps = dockApps,
+            visibleApps = visible,
+            hiddenApps = hidden,
+            folders = folderSummaries,
+            openFolder = openFolder,
+        )
     }
+
+    private fun generateFolderId(existing: Set<String>): String {
+        val base = "folder-${clock()}"
+        if (base !in existing) return base
+        var suffix = 1
+        while ("$base-$suffix" in existing) suffix += 1
+        return "$base-$suffix"
+    }
+
+    /** 卸载应用后清理文件夹成员，文件夹变空则一并移除。 */
+    private fun pruneFolders(folders: List<AppFolder>, installed: Set<String>): List<AppFolder> =
+        folders.mapNotNull { folder ->
+            val kept = folder.packages.filter { it in installed }
+            if (kept.isEmpty()) null else folder.copy(packages = kept)
+        }
 
     /** 按当前设置解析生效的使用统计：系统来源且已授权时用系统统计，否则回退本地统计。 */
     private fun reloadUsage(showMissing: Boolean = false) {

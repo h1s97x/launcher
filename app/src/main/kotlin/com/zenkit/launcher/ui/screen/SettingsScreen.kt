@@ -46,6 +46,7 @@ import com.zenkit.launcher.BuildConfig
 import com.zenkit.launcher.R
 import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.domain.BackgroundPreset
+import com.zenkit.launcher.domain.IconPack
 import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.MAX_DOCK_ITEMS
@@ -82,6 +83,7 @@ fun SettingsScreen(
     onGridColumnsChange: (Int) -> Unit,
     onIconSizeChange: (IconSize) -> Unit,
     onIconShapeChange: (IconShape) -> Unit,
+    onIconPackChange: (String?) -> Unit,
     onSortModeChange: (SortMode) -> Unit,
     onUsageSourceChange: (UsageSource) -> Unit,
     onOpenUsageAccess: () -> Unit,
@@ -159,6 +161,36 @@ fun SettingsScreen(
                         selectedIndex = settings.iconShape.ordinal,
                         onSelect = { onIconShapeChange(IconShape.entries[it]) },
                     )
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = palette.divider, thickness = 1.dp)
+                    Spacer(Modifier.height(16.dp))
+                    SettingTitle(
+                        title = stringResource(R.string.settings_icon_pack_title),
+                        desc = stringResource(R.string.settings_icon_pack_desc),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    IconPackOption(
+                        label = stringResource(R.string.icon_pack_default),
+                        subtitle = null,
+                        selected = settings.iconPackPackage == null,
+                        onClick = { onIconPackChange(null) },
+                    )
+                    state.iconPacks.forEach { pack ->
+                        IconPackOption(
+                            label = pack.label,
+                            subtitle = pack.packageName,
+                            selected = settings.iconPackPackage == pack.packageName,
+                            onClick = { onIconPackChange(pack.packageName) },
+                        )
+                    }
+                    if (state.iconPacks.isEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.icon_pack_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.mutedText,
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     SettingTitle(
                         title = stringResource(R.string.settings_sort_title),
@@ -444,6 +476,50 @@ private fun HiddenAppRow(app: AppEntry, onUnhide: () -> Unit) {
             onClick = onUnhide,
             primary = false,
         )
+    }
+}
+
+@Composable
+private fun IconPackOption(
+    label: String,
+    subtitle: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LauncherDesign.palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp)
+            .pressable(
+                onClick = onClick,
+                shape = RoundedCornerShape(14.dp),
+                pressedScale = 0.98f,
+                contentDescription = label,
+            )
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.mutedText,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (selected) {
+            Spacer(Modifier.width(8.dp))
+            CheckGlyph(Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
+        }
     }
 }
 
