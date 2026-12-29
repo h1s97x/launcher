@@ -2,6 +2,7 @@ package com.zenkit.launcher.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -189,6 +190,12 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                         onIconSizeChange = viewModel::setIconSize,
                         onIconShapeChange = viewModel::setIconShape,
                         onSortModeChange = viewModel::setSortMode,
+                        onUsageSourceChange = viewModel::setUsageSource,
+                        onOpenUsageAccess = {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                            }
+                        },
                         onThemeModeChange = viewModel::setThemeMode,
                         onBackgroundChange = viewModel::setBackground,
                         onPickWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },

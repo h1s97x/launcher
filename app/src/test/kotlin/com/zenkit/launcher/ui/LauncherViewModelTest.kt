@@ -1,6 +1,7 @@
 package com.zenkit.launcher.ui
 
 import com.zenkit.launcher.apps.AppRepository
+import com.zenkit.launcher.apps.UsageStatsRepository
 import com.zenkit.launcher.data.LauncherBackupCodec
 import com.zenkit.launcher.data.LauncherStore
 import com.zenkit.launcher.domain.AppEntry
@@ -12,6 +13,7 @@ import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.MAX_APP_LABEL_LENGTH
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
+import com.zenkit.launcher.domain.UsageSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -59,6 +61,14 @@ class LauncherViewModelTest {
         }
     }
 
+    private class FakeUsageStatsRepository(
+        var granted: Boolean = true,
+        var stats: Map<String, AppUsage> = emptyMap(),
+    ) : UsageStatsRepository {
+        override fun isPermissionGranted(): Boolean = granted
+        override fun loadUsage(): Map<String, AppUsage> = stats
+    }
+
     private val settingsApp = AppEntry("com.android.settings", "com.android.settings.Settings", "设置")
     private val dialer = AppEntry("com.android.dialer", "com.android.dialer.Main", "电话")
     private val camera = AppEntry("com.android.camera", "com.android.camera.Main", "相机")
@@ -67,7 +77,8 @@ class LauncherViewModelTest {
         repo: FakeRepository = FakeRepository(listOf(camera, settingsApp, dialer)),
         store: InMemoryStore = InMemoryStore(),
         clock: () -> Long = { 1_000L },
-    ) = LauncherViewModel(repo, store, clock)
+        systemUsage: UsageStatsRepository? = null,
+    ) = LauncherViewModel(repo, store, clock, systemUsage)
 
     @Test
     fun initialLoadPopulatesAppsAndInitializesDockOnce() {
@@ -114,7 +125,7 @@ class LauncherViewModelTest {
         var now = 5_000L
         val repo = FakeRepository(listOf(camera, settingsApp, dialer))
         val store = InMemoryStore()
-        val vm = viewModel(repo, store) { now }
+        val vm = viewModel(repo, store, clock = { now })
         vm.setQuery("相")
         vm.launchApp(camera)
         val state = vm.uiState.value
@@ -383,6 +394,78 @@ class LauncherViewModelTest {
         assertEquals(LauncherMessage.BACKUP_EXPORTED, vm.uiState.value.message)
         vm.reportBackupExported(false)
         assertEquals(LauncherMessage.BACKUP_EXPORT_FAILED, vm.uiState.value.message)
+    }
+
+    @Test
+    fun systemUsageSourceUsesSystemStatsWhenPermissionGranted() {
+        val systemStats = mapOf(
+            "com.android.camera" to AppUsage(launchCount = 9, lastLaunchedAt = 900L),
+            "com.android.dialer" to AppUsage(launchCount = 2, lastLaunchedAt = 200L),
+        )
+        val store = InMemoryStore(
+            settings = LauncherSettings(usageSource = UsageSource.SYSTEM),
+            usage = mapOf("com.android.settings" to AppUsage(launchCount = 1, lastLaunchedAt = 100L)),
+        )
+        val vm = viewModel(store = store, systemUsage = FakeUsageStatsRepository(granted = true, stats = systemStats))
+        val state = vm.uiState.value
+        assertTrue(state.systemUsageGranted)
+        assertEquals(systemStats, state.systemUsage)
+        assertEquals(systemStats, state.usage)
+        assertEquals(store.usage, state.localUsage)
+    }
+
+    @Test
+    fun systemUsageSourceFallsBackToLocalWhenPermissionMissing() {
+        val store = InMemoryStore(
+            usage = mapOf("com.android.dialer" to AppUsage(launchCount = 2, lastLaunchedAt = 200L)),
+        )
+        val vm = viewModel(store = store, systemUsage = FakeUsageStatsRepository(granted = false))
+        vm.setUsageSource(UsageSource.SYSTEM)
+        val state = vm.uiState.value
+        assertEquals(UsageSource.SYSTEM, state.settings.usageSource)
+        assertEquals(UsageSource.SYSTEM, store.settings.usageSource)
+        assertFalse(state.systemUsageGranted)
+        assertNull(state.systemUsage)
+        assertEquals(store.usage, state.usage)
+        assertEquals(LauncherMessage.USAGE_PERMISSION_MISSING, state.message)
+        vm.launchApp(camera)
+        assertEquals(1, vm.uiState.value.usage["com.android.camera"]?.launchCount)
+        assertEquals(1, store.usage["com.android.camera"]?.launchCount)
+    }
+
+    @Test
+    fun localUsageSourceIgnoresSystemRepository() {
+        val store = InMemoryStore(
+            usage = mapOf("com.android.dialer" to AppUsage(launchCount = 2, lastLaunchedAt = 200L)),
+        )
+        val repo = FakeUsageStatsRepository(
+            granted = true,
+            stats = mapOf("com.android.camera" to AppUsage(launchCount = 9, lastLaunchedAt = 900L)),
+        )
+        val vm = viewModel(store = store, systemUsage = repo)
+        val state = vm.uiState.value
+        assertFalse(state.systemUsageGranted)
+        assertNull(state.systemUsage)
+        assertEquals(store.usage, state.usage)
+    }
+
+    @Test
+    fun refreshReloadsSystemUsageAfterPermissionGranted() {
+        val repo = FakeUsageStatsRepository(granted = false)
+        val vm = viewModel(systemUsage = repo)
+        vm.setUsageSource(UsageSource.SYSTEM)
+        assertEquals(LauncherMessage.USAGE_PERMISSION_MISSING, vm.uiState.value.message)
+        assertFalse(vm.uiState.value.systemUsageGranted)
+
+        repo.granted = true
+        repo.stats = mapOf("com.android.settings" to AppUsage(launchCount = 4, lastLaunchedAt = 400L))
+        vm.refreshApps()
+        val state = vm.uiState.value
+        assertTrue(state.systemUsageGranted)
+        assertEquals(repo.stats, state.systemUsage)
+        assertEquals(repo.stats, state.usage)
+        assertEquals(SortMode.RECENT, state.settings.sortMode)
+        assertEquals("com.android.settings", state.visibleApps.first().packageName)
     }
 
     @Test

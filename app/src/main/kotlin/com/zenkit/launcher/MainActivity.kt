@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
     private val container get() = (application as LauncherApplication).container
 
     private val viewModel: LauncherViewModel by viewModels {
-        LauncherViewModel.factory(container.appRepository, container.launcherStore)
+        LauncherViewModel.factory(container.appRepository, container.launcherStore, container.usageStatsRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

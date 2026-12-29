@@ -7,6 +7,7 @@ import com.zenkit.launcher.domain.IconShape
 import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
+import com.zenkit.launcher.domain.UsageSource
 
 @StringRes
 fun ThemeMode.labelRes(): Int = when (this) {
@@ -54,6 +55,12 @@ fun BackgroundPreset.labelRes(): Int = when (this) {
 }
 
 @StringRes
+fun UsageSource.labelRes(): Int = when (this) {
+    UsageSource.LOCAL -> R.string.usage_source_local
+    UsageSource.SYSTEM -> R.string.usage_source_system
+}
+
+@StringRes
 fun LauncherMessage.textRes(): Int = when (this) {
     LauncherMessage.LAUNCH_FAILED -> R.string.msg_launch_failed
     LauncherMessage.OPEN_INFO_FAILED -> R.string.msg_open_info_failed
@@ -64,4 +71,5 @@ fun LauncherMessage.textRes(): Int = when (this) {
     LauncherMessage.BACKUP_EXPORT_FAILED -> R.string.msg_backup_export_failed
     LauncherMessage.BACKUP_IMPORTED -> R.string.msg_backup_imported
     LauncherMessage.BACKUP_INVALID -> R.string.msg_backup_invalid
+    LauncherMessage.USAGE_PERMISSION_MISSING -> R.string.msg_usage_permission_missing
 }

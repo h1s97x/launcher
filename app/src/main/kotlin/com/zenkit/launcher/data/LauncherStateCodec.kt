@@ -7,6 +7,7 @@ import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
+import com.zenkit.launcher.domain.UsageSource
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -16,12 +17,13 @@ import java.nio.charset.StandardCharsets
  * 方便单测直接覆盖且不依赖 Android 框架。
  */
 object LauncherStateCodec {
-    private const val SETTINGS_HEADER = "launcher-settings|5"
+    private const val SETTINGS_HEADER = "launcher-settings|6"
     private val SETTINGS_LEGACY_HEADERS = setOf(
         "launcher-settings|1",
         "launcher-settings|2",
         "launcher-settings|3",
         "launcher-settings|4",
+        "launcher-settings|5",
     )
     private const val USAGE_HEADER = "launcher-usage|1"
 
@@ -32,6 +34,7 @@ object LauncherStateCodec {
         add("iconSize=${settings.iconSize.name}")
         add("iconShape=${settings.iconShape.name}")
         add("sortMode=${settings.sortMode.name}")
+        add("usageSource=${settings.usageSource.name}")
         add("background=${settings.background.name}")
         add("wallpaperUri=${settings.wallpaperUri.orEmpty()}")
         add("dockInitialized=${if (settings.dockInitialized) 1 else 0}")
@@ -55,6 +58,7 @@ object LauncherStateCodec {
             iconSize = enumOrDefault(values["iconSize"], defaults.iconSize),
             iconShape = enumOrDefault(values["iconShape"], defaults.iconShape),
             sortMode = enumOrDefault(values["sortMode"], defaults.sortMode),
+            usageSource = enumOrDefault(values["usageSource"], defaults.usageSource),
             background = enumOrDefault(values["background"], defaults.background),
             wallpaperUri = values["wallpaperUri"]?.takeIf { it.isNotEmpty() },
             dockPackages = values["dockPackages"]

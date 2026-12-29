@@ -7,6 +7,7 @@ import com.zenkit.launcher.domain.IconSize
 import com.zenkit.launcher.domain.LauncherSettings
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
+import com.zenkit.launcher.domain.UsageSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,6 +21,7 @@ class LauncherStateCodecTest {
             iconSize = IconSize.LARGE,
             iconShape = IconShape.SQUIRCLE,
             sortMode = SortMode.FREQUENCY,
+            usageSource = UsageSource.SYSTEM,
             background = BackgroundPreset.SUNSET,
             wallpaperUri = "content://media/picker/0/com.android.providers.media.photopicker/media/123",
             dockPackages = listOf("com.a", "com.b"),
@@ -52,6 +54,16 @@ class LauncherStateCodecTest {
             ),
             decoded,
         )
+    }
+
+    @Test
+    fun versionFiveSettingsDecodeWithoutUsageSource() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|5\ngridColumns=4\niconShape=CIRCLE\nsortMode=FREQUENCY",
+        )
+        assertEquals(UsageSource.LOCAL, decoded.usageSource)
+        assertEquals(IconShape.CIRCLE, decoded.iconShape)
+        assertEquals(SortMode.FREQUENCY, decoded.sortMode)
     }
 
     @Test

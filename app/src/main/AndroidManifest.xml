@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 本地桌面：仅申请枚举已安装应用与发起系统卸载确认框所需的普通权限，不声明 INTERNET 权限 -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Android 10+ 发起 ACTION_DELETE 卸载确认框需要，安装时自动授予，无运行时弹窗 -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- 可选：读取系统最近 30 天使用统计，需用户在系统设置中授予「使用情况访问」，默认仍使用本地统计 -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:name=".LauncherApplication"

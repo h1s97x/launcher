@@ -10,4 +10,5 @@ enum class LauncherMessage {
     BACKUP_EXPORT_FAILED,
     BACKUP_IMPORTED,
     BACKUP_INVALID,
+    USAGE_PERMISSION_MISSING,
 }

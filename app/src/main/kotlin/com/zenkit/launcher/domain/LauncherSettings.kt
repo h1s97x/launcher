@@ -11,6 +11,7 @@ data class LauncherSettings(
     val iconSize: IconSize = IconSize.MEDIUM,
     val iconShape: IconShape = IconShape.ROUNDED,
     val sortMode: SortMode = SortMode.RECENT,
+    val usageSource: UsageSource = UsageSource.LOCAL,
     val background: BackgroundPreset = BackgroundPreset.AURORA,
     val wallpaperUri: String? = null,
     val dockPackages: List<String> = emptyList(),

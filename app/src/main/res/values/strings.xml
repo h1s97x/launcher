@@ -54,6 +54,13 @@
     <string name="icon_shape_circle">圆形</string>
     <string name="icon_shape_squircle">超椭圆</string>
     <string name="icon_shape_square">方形</string>
+    <string name="usage_source_local">本地统计</string>
+    <string name="usage_source_system">系统统计</string>
+    <string name="settings_usage_source_title">使用统计来源</string>
+    <string name="settings_usage_source_desc_local">仅记录在桌面内点击启动应用的次数与最近时间，不读取系统数据。</string>
+    <string name="settings_usage_source_desc_system">读取系统最近 30 天的应用启动次数与最近使用时间，需要授予「使用情况访问」权限；未授权时自动回退本地统计。</string>
+    <string name="settings_usage_permission_missing">尚未授予「使用情况访问」权限，当前回退为本地统计。</string>
+    <string name="settings_usage_open_access">去授权</string>
     <string name="settings_sort_title">默认排序</string>
     <string name="settings_sort_desc_recent">列表按最近启动时间从新到旧排列，未使用过的应用排在后面。</string>
     <string name="settings_sort_desc_frequency">列表按累计启动次数从多到少排列。</string>
@@ -97,9 +104,9 @@
     <string name="settings_about_version">当前版本</string>
     <string name="settings_about_package">包名</string>
     <string name="settings_privacy_title">隐私说明</string>
-    <string name="settings_privacy_body">本应用完全离线运行，不申请网络权限，不收集、不上传任何数据；仅读取本机已安装应用列表与图标用于展示，以及你主动选择的壁纸图片；启动次数、最近启动时间与壁纸设置只保存在本机。</string>
+    <string name="settings_privacy_body">本应用完全离线运行，不申请网络权限，不收集、不上传任何数据；仅读取本机已安装应用列表与图标用于展示，以及你主动选择的壁纸图片；默认仅在本地记录启动次数与最近启动时间，只有你主动选择「系统统计」并授予「使用情况访问」后才会读取系统使用统计；设置与备份文件只保存在本机。</string>
     <string name="settings_permission_title">权限说明</string>
-    <string name="settings_permission_body">仅申请「查询所有已安装应用」（QUERY_ALL_PACKAGES）用于列出可启动应用，以及「请求删除应用」（REQUEST_DELETE_PACKAGES）用于弹出系统卸载确认框；均为安装时自动授予的普通权限，不申请网络或存储权限。选择图片壁纸时由系统文件选择器授予所选图片的只读访问权限，仅用于桌面背景展示；启动、查看应用信息与卸载均通过系统入口完成。</string>
+    <string name="settings_permission_body">仅申请「查询所有已安装应用」（QUERY_ALL_PACKAGES）用于列出可启动应用、「请求删除应用」（REQUEST_DELETE_PACKAGES）用于弹出系统卸载确认框，以及可选的「使用情况访问」（PACKAGE_USAGE_STATS，需在系统设置中手动授权，用于可选的系统使用统计）；均为安装时自动授予或特殊访问权限，不申请网络或存储权限。选择图片壁纸时由系统文件选择器授予所选图片的只读访问权限，仅用于桌面背景展示；启动、查看应用信息与卸载均通过系统入口完成。</string>
 
     <!-- 底部提示 -->
     <string name="msg_launch_failed">无法启动该应用，它可能已被卸载</string>
@@ -111,4 +118,5 @@
     <string name="msg_backup_export_failed">无法写入备份文件，请重新选择保存位置</string>
     <string name="msg_backup_imported">已从备份恢复设置与使用统计</string>
     <string name="msg_backup_invalid">备份文件无效或已损坏</string>
+    <string name="msg_usage_permission_missing">未授予使用情况访问权限，已继续使用本地统计</string>
 </resources>

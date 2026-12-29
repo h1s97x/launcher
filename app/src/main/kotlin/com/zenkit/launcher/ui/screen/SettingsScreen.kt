@@ -53,6 +53,7 @@ import com.zenkit.launcher.domain.MAX_GRID_COLUMNS
 import com.zenkit.launcher.domain.MIN_GRID_COLUMNS
 import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
+import com.zenkit.launcher.domain.UsageSource
 import com.zenkit.launcher.ui.LauncherUiState
 import com.zenkit.launcher.ui.components.BackGlyph
 import com.zenkit.launcher.ui.components.CheckGlyph
@@ -82,6 +83,8 @@ fun SettingsScreen(
     onIconSizeChange: (IconSize) -> Unit,
     onIconShapeChange: (IconShape) -> Unit,
     onSortModeChange: (SortMode) -> Unit,
+    onUsageSourceChange: (UsageSource) -> Unit,
+    onOpenUsageAccess: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBackgroundChange: (BackgroundPreset) -> Unit,
     onPickWallpaper: () -> Unit,
@@ -167,6 +170,38 @@ fun SettingsScreen(
                         selectedIndex = settings.sortMode.ordinal,
                         onSelect = { onSortModeChange(SortMode.entries[it]) },
                     )
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = palette.divider, thickness = 1.dp)
+                    Spacer(Modifier.height(16.dp))
+                    SettingTitle(
+                        title = stringResource(R.string.settings_usage_source_title),
+                        desc = stringResource(
+                            if (settings.usageSource == UsageSource.SYSTEM) {
+                                R.string.settings_usage_source_desc_system
+                            } else {
+                                R.string.settings_usage_source_desc_local
+                            },
+                        ),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedControl(
+                        options = UsageSource.entries.map { stringResource(it.labelRes()) },
+                        selectedIndex = settings.usageSource.ordinal,
+                        onSelect = { onUsageSourceChange(UsageSource.entries[it]) },
+                    )
+                    if (settings.usageSource == UsageSource.SYSTEM && !state.systemUsageGranted) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.settings_usage_permission_missing),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        LauncherActionButton(
+                            text = stringResource(R.string.settings_usage_open_access),
+                            onClick = onOpenUsageAccess,
+                        )
+                    }
                 }
             }
         }
