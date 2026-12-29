@@ -122,7 +122,12 @@ class LauncherViewModel(
 
     fun setSortMode(mode: SortMode) = updateSettings { it.copy(sortMode = mode) }
 
-    fun setBackground(preset: BackgroundPreset) = updateSettings { it.copy(background = preset) }
+    fun setBackground(preset: BackgroundPreset) =
+        updateSettings { it.copy(background = preset, wallpaperUri = null) }
+
+    fun setWallpaper(uri: String?) = updateSettings { it.copy(wallpaperUri = uri) }
+
+    fun reportWallpaperFailed() = showMessage(LauncherMessage.WALLPAPER_FAILED)
 
     fun toggleDock(packageName: String) {
         val current = _uiState.value.settings.dockPackages

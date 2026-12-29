@@ -19,10 +19,40 @@ class LauncherStateCodecTest {
             iconSize = IconSize.LARGE,
             sortMode = SortMode.FREQUENCY,
             background = BackgroundPreset.SUNSET,
+            wallpaperUri = "content://media/picker/0/com.android.providers.media.photopicker/media/123",
             dockPackages = listOf("com.a", "com.b"),
             dockInitialized = true,
         )
         assertEquals(original, LauncherStateCodec.decodeSettings(LauncherStateCodec.encodeSettings(original)))
+    }
+
+    @Test
+    fun legacyVersionOneSettingsDecodeWithNullWallpaper() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|1\ngridColumns=5\nthemeMode=DARK\niconSize=SMALL\nsortMode=FREQUENCY\n" +
+                "background=MINT\ndockInitialized=1\ndockPackages=com.a,com.b",
+        )
+        assertEquals(
+            LauncherSettings(
+                gridColumns = 5,
+                themeMode = ThemeMode.DARK,
+                iconSize = IconSize.SMALL,
+                sortMode = SortMode.FREQUENCY,
+                background = BackgroundPreset.MINT,
+                wallpaperUri = null,
+                dockPackages = listOf("com.a", "com.b"),
+                dockInitialized = true,
+            ),
+            decoded,
+        )
+    }
+
+    @Test
+    fun versionTwoSettingsWithoutWallpaperFieldDecodeToNull() {
+        val decoded = LauncherStateCodec.decodeSettings(
+            "launcher-settings|2\ngridColumns=4\nbackground=AURORA\nwallpaperUri=\ndockPackages=\ndockInitialized=0",
+        )
+        assertEquals(LauncherSettings(), decoded)
     }
 
     @Test

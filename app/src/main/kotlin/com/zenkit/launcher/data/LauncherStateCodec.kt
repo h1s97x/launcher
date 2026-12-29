@@ -12,7 +12,8 @@ import com.zenkit.launcher.domain.ThemeMode
  * 方便单测直接覆盖且不依赖 Android 框架。
  */
 object LauncherStateCodec {
-    private const val SETTINGS_HEADER = "launcher-settings|1"
+    private const val SETTINGS_HEADER = "launcher-settings|2"
+    private const val SETTINGS_HEADER_LEGACY = "launcher-settings|1"
     private const val USAGE_HEADER = "launcher-usage|1"
 
     fun encodeSettings(settings: LauncherSettings): String = buildList {
@@ -22,13 +23,15 @@ object LauncherStateCodec {
         add("iconSize=${settings.iconSize.name}")
         add("sortMode=${settings.sortMode.name}")
         add("background=${settings.background.name}")
+        add("wallpaperUri=${settings.wallpaperUri.orEmpty()}")
         add("dockInitialized=${if (settings.dockInitialized) 1 else 0}")
         add("dockPackages=${settings.dockPackages.joinToString(",")}")
     }.joinToString("\n")
 
     fun decodeSettings(raw: String?): LauncherSettings {
         val lines = raw?.split("\n")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: return LauncherSettings()
-        if (lines.firstOrNull() != SETTINGS_HEADER) return LauncherSettings()
+        val header = lines.firstOrNull()
+        if (header != SETTINGS_HEADER && header != SETTINGS_HEADER_LEGACY) return LauncherSettings()
         val values = lines.drop(1).mapNotNull { line ->
             val separator = line.indexOf('=')
             if (separator <= 0) null else line.substring(0, separator).trim() to line.substring(separator + 1).trim()
@@ -40,6 +43,7 @@ object LauncherStateCodec {
             iconSize = enumOrDefault(values["iconSize"], defaults.iconSize),
             sortMode = enumOrDefault(values["sortMode"], defaults.sortMode),
             background = enumOrDefault(values["background"], defaults.background),
+            wallpaperUri = values["wallpaperUri"]?.takeIf { it.isNotEmpty() },
             dockPackages = values["dockPackages"]
                 ?.split(",")
                 ?.map { it.trim() }

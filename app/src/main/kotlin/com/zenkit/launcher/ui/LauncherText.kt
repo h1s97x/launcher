@@ -50,4 +50,5 @@ fun LauncherMessage.textRes(): Int = when (this) {
     LauncherMessage.OPEN_INFO_FAILED -> R.string.msg_open_info_failed
     LauncherMessage.UNINSTALL_FAILED -> R.string.msg_uninstall_failed
     LauncherMessage.DOCK_FULL -> R.string.msg_dock_full
+    LauncherMessage.WALLPAPER_FAILED -> R.string.msg_wallpaper_failed
 }

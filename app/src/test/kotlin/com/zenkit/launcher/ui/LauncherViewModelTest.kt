@@ -214,6 +214,34 @@ class LauncherViewModelTest {
     }
 
     @Test
+    fun wallpaperSelectionPersistsAndGradientSelectionClearsIt() {
+        val store = InMemoryStore()
+        val vm = viewModel(store = store)
+        val uri = "content://media/picker/0/com.android.providers.media.photopicker/media/7"
+        vm.setWallpaper(uri)
+        assertEquals(uri, store.settings.wallpaperUri)
+        assertEquals(uri, vm.uiState.value.settings.wallpaperUri)
+
+        vm.setWallpaper("   ")
+        assertNull(vm.uiState.value.settings.wallpaperUri)
+
+        vm.setWallpaper(uri)
+        vm.setBackground(BackgroundPreset.GRAPHITE)
+        val saved = store.settings
+        assertEquals(BackgroundPreset.GRAPHITE, saved.background)
+        assertNull(saved.wallpaperUri)
+        assertNull(vm.uiState.value.settings.wallpaperUri)
+    }
+
+    @Test
+    fun wallpaperReadFailureReportsMessage() {
+        val vm = viewModel()
+        vm.reportWallpaperFailed()
+        assertEquals(LauncherMessage.WALLPAPER_FAILED, vm.uiState.value.message)
+        assertEquals(1L, vm.uiState.value.messageId)
+    }
+
+    @Test
     fun navigationSwitchesBetweenHomeAndSettings() {
         val vm = viewModel()
         vm.navigateToSettings()

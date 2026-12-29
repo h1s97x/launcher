@@ -1,6 +1,7 @@
 package com.zenkit.launcher.ui.screen
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -32,8 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,7 +55,9 @@ import com.zenkit.launcher.ui.LauncherUiState
 import com.zenkit.launcher.ui.components.BackGlyph
 import com.zenkit.launcher.ui.components.CheckGlyph
 import com.zenkit.launcher.ui.components.CircleIconButton
+import com.zenkit.launcher.ui.components.ImageGlyph
 import com.zenkit.launcher.ui.components.InfoRow
+import com.zenkit.launcher.ui.components.LauncherActionButton
 import com.zenkit.launcher.ui.components.LauncherCard
 import com.zenkit.launcher.ui.components.SectionLabel
 import com.zenkit.launcher.ui.components.SegmentedControl
@@ -58,11 +65,12 @@ import com.zenkit.launcher.ui.components.StaggerReveal
 import com.zenkit.launcher.ui.components.pressable
 import com.zenkit.launcher.ui.descRes
 import com.zenkit.launcher.ui.labelRes
+import com.zenkit.launcher.ui.rememberWallpaperBitmap
 import com.zenkit.launcher.ui.theme.LauncherDesign
 import com.zenkit.launcher.ui.theme.LauncherMotion
 import com.zenkit.launcher.ui.theme.backgroundColors
 
-/** 设置页：网格列数、图标大小、默认排序、深浅色、渐变背景、底栏说明与关于信息。 */
+/** 设置页：网格列数、图标大小、默认排序、深浅色、图片/渐变壁纸、底栏说明与关于信息。 */
 @Composable
 fun SettingsScreen(
     state: LauncherUiState,
@@ -72,6 +80,8 @@ fun SettingsScreen(
     onSortModeChange: (SortMode) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onBackgroundChange: (BackgroundPreset) -> Unit,
+    onPickWallpaper: () -> Unit,
+    onClearWallpaper: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val settings = state.settings
@@ -162,12 +172,26 @@ fun SettingsScreen(
                     HorizontalDivider(color = palette.divider, thickness = 1.dp)
                     Spacer(Modifier.height(16.dp))
                     SettingTitle(
+                        title = stringResource(R.string.settings_wallpaper_title),
+                        desc = stringResource(R.string.settings_wallpaper_desc),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    WallpaperPanel(
+                        wallpaperUri = settings.wallpaperUri,
+                        preset = settings.background,
+                        onPick = onPickWallpaper,
+                        onClear = onClearWallpaper,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = palette.divider, thickness = 1.dp)
+                    Spacer(Modifier.height(16.dp))
+                    SettingTitle(
                         title = stringResource(R.string.settings_background_title),
                         desc = stringResource(R.string.settings_background_desc),
                     )
                     Spacer(Modifier.height(12.dp))
                     BackgroundPicker(
-                        selected = settings.background,
+                        selected = if (settings.wallpaperUri == null) settings.background else null,
                         onSelect = onBackgroundChange,
                     )
                 }
@@ -279,6 +303,82 @@ private fun SettingTitle(title: String, desc: String) {
             style = MaterialTheme.typography.bodySmall,
             color = LauncherDesign.palette.mutedText,
         )
+    }
+}
+
+@Composable
+private fun WallpaperPanel(
+    wallpaperUri: String?,
+    preset: BackgroundPreset,
+    onPick: () -> Unit,
+    onClear: () -> Unit,
+) {
+    val palette = LauncherDesign.palette
+    val colors = MaterialTheme.colorScheme
+    val preview = rememberWallpaperBitmap(wallpaperUri, maxDimension = 512)
+    val presetLabel = stringResource(preset.labelRes())
+    val previewDesc = stringResource(R.string.wallpaper_preview)
+    val previewShape = RoundedCornerShape(20.dp)
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(previewShape)
+                    .background(Brush.verticalGradient(backgroundColors(preset, palette.isDark)))
+                    .border(1.dp, palette.cardBorder, previewShape)
+                    .semantics { contentDescription = previewDesc },
+            ) {
+                if (preview != null) {
+                    Image(
+                        bitmap = preview,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = if (wallpaperUri != null) {
+                        stringResource(R.string.wallpaper_active_image)
+                    } else {
+                        stringResource(R.string.wallpaper_active_gradient, presetLabel)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(
+                        if (wallpaperUri != null) R.string.wallpaper_hint_image else R.string.wallpaper_hint_gradient,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.mutedText,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            LauncherActionButton(
+                text = stringResource(R.string.wallpaper_pick),
+                onClick = onPick,
+                modifier = Modifier.weight(1f),
+                leadingIcon = { tint -> ImageGlyph(Modifier.size(18.dp), tint) },
+            )
+            if (wallpaperUri != null) {
+                LauncherActionButton(
+                    text = stringResource(R.string.wallpaper_clear),
+                    onClick = onClear,
+                    modifier = Modifier.weight(1f),
+                    primary = false,
+                )
+            }
+        }
     }
 }
 

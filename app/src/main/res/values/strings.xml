@@ -49,7 +49,16 @@
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="settings_background_title">渐变背景</string>
-    <string name="settings_background_desc">桌面底色使用内置渐变，不读取外部图片或网络壁纸。</string>
+    <string name="settings_background_desc">选择内置渐变作为桌面底色；选中任意渐变会切回渐变模式，与图片壁纸二选一。</string>
+    <string name="settings_wallpaper_title">图片壁纸</string>
+    <string name="settings_wallpaper_desc">从本机选一张图片作为桌面壁纸，与渐变背景二选一。</string>
+    <string name="wallpaper_pick">选择图片</string>
+    <string name="wallpaper_clear">改用渐变</string>
+    <string name="wallpaper_active_image">当前使用图片壁纸</string>
+    <string name="wallpaper_active_gradient">当前使用「%1$s」渐变</string>
+    <string name="wallpaper_hint_image">图片仅在本机读取并作为桌面背景显示，不复制、不上传。</string>
+    <string name="wallpaper_hint_gradient">未选择图片时使用内置渐变，也可以从本机选一张图片。</string>
+    <string name="wallpaper_preview">壁纸预览</string>
     <string name="preset_aurora">极光蓝</string>
     <string name="preset_sunset">晚霞橙</string>
     <string name="preset_mint">薄荷青</string>
@@ -63,13 +72,14 @@
     <string name="settings_about_version">当前版本</string>
     <string name="settings_about_package">包名</string>
     <string name="settings_privacy_title">隐私说明</string>
-    <string name="settings_privacy_body">本应用完全离线运行，不申请网络权限，不收集、不上传任何数据；仅读取本机已安装应用列表与图标用于展示，启动次数与最近启动时间只保存在本机。</string>
+    <string name="settings_privacy_body">本应用完全离线运行，不申请网络权限，不收集、不上传任何数据；仅读取本机已安装应用列表与图标用于展示，以及你主动选择的壁纸图片；启动次数、最近启动时间与壁纸设置只保存在本机。</string>
     <string name="settings_permission_title">权限说明</string>
-    <string name="settings_permission_body">仅申请「查询所有已安装应用」（QUERY_ALL_PACKAGES）用于列出可启动应用，以及「请求删除应用」（REQUEST_DELETE_PACKAGES）用于弹出系统卸载确认框；均为安装时自动授予的普通权限，不申请网络权限；启动、查看应用信息与卸载均通过系统入口完成。</string>
+    <string name="settings_permission_body">仅申请「查询所有已安装应用」（QUERY_ALL_PACKAGES）用于列出可启动应用，以及「请求删除应用」（REQUEST_DELETE_PACKAGES）用于弹出系统卸载确认框；均为安装时自动授予的普通权限，不申请网络或存储权限。选择图片壁纸时由系统文件选择器授予所选图片的只读访问权限，仅用于桌面背景展示；启动、查看应用信息与卸载均通过系统入口完成。</string>
 
     <!-- 底部提示 -->
     <string name="msg_launch_failed">无法启动该应用，它可能已被卸载</string>
     <string name="msg_open_info_failed">无法打开系统应用信息页</string>
     <string name="msg_uninstall_failed">无法打开卸载确认页</string>
     <string name="msg_dock_full">底栏已满，最多固定 5 个应用</string>
+    <string name="msg_wallpaper_failed">无法读取所选图片，请重新选择</string>
 </resources>

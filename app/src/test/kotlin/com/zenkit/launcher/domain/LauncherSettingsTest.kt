@@ -12,8 +12,16 @@ class LauncherSettingsTest {
         assertEquals(IconSize.MEDIUM, settings.iconSize)
         assertEquals(SortMode.RECENT, settings.sortMode)
         assertEquals(BackgroundPreset.AURORA, settings.background)
+        assertEquals(null, settings.wallpaperUri)
         assertEquals(emptyList(), settings.dockPackages)
         assertEquals(false, settings.dockInitialized)
+    }
+
+    @Test
+    fun sanitizedTrimsWallpaperUriAndClearsBlank() {
+        assertEquals("content://wallpaper/1", LauncherSettings(wallpaperUri = "  content://wallpaper/1  ").sanitized().wallpaperUri)
+        assertEquals(null, LauncherSettings(wallpaperUri = "   ").sanitized().wallpaperUri)
+        assertEquals(null, LauncherSettings(wallpaperUri = "").sanitized().wallpaperUri)
     }
 
     @Test

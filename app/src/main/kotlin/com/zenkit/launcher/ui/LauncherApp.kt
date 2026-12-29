@@ -1,8 +1,14 @@
 package com.zenkit.launcher.ui
 
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -24,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -35,11 +42,12 @@ import com.zenkit.launcher.ui.components.AppActionSheet
 import com.zenkit.launcher.ui.screen.HomeScreen
 import com.zenkit.launcher.ui.screen.SettingsScreen
 import com.zenkit.launcher.ui.theme.LauncherDesign
+import com.zenkit.launcher.ui.theme.LauncherMotion
 import com.zenkit.launcher.ui.theme.LauncherSmallShape
 import com.zenkit.launcher.ui.theme.LauncherTheme
 import com.zenkit.launcher.ui.theme.pageTransition
 
-/** 桌面根组件：主题解析、屏幕切换动效、全局提示与长按操作面板。 */
+/** 桌面根组件：主题解析、壁纸背景、屏幕切换动效、全局提示与长按操作面板。 */
 @Composable
 fun LauncherApp(viewModel: LauncherViewModel) {
     val state by viewModel.uiState.collectAsState()
@@ -76,6 +84,18 @@ fun LauncherApp(viewModel: LauncherViewModel) {
         )
         viewModel.dismissMessage(state.messageId)
     }
+    // 系统文件选择器选图：只申请所选图片的只读权限并持久化，不申请存储权限。
+    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val persisted = runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }.isSuccess
+        if (persisted) {
+            viewModel.setWallpaper(uri.toString())
+        } else {
+            viewModel.reportWallpaperFailed()
+        }
+    }
     BackHandler(enabled = state.screen == LauncherScreen.SETTINGS || state.query.isNotEmpty()) {
         if (state.screen == LauncherScreen.SETTINGS) viewModel.navigateHome() else viewModel.setQuery("")
     }
@@ -83,11 +103,39 @@ fun LauncherApp(viewModel: LauncherViewModel) {
     LauncherTheme(darkTheme = darkTheme, background = state.settings.background) {
         val palette = LauncherDesign.palette
         val colors = MaterialTheme.colorScheme
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.verticalGradient(palette.gradient)),
-        ) {
+        val wallpaper = rememberWallpaperBitmap(state.settings.wallpaperUri, onFailure = viewModel::reportWallpaperFailed)
+        Box(modifier = Modifier.fillMaxSize()) {
+            Crossfade(targetState = wallpaper, animationSpec = tween(LauncherMotion.VIEW_MILLIS), label = "wallpaper") { bitmap ->
+                if (bitmap != null) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            palette.wallpaperScrimTop,
+                                            palette.wallpaperScrimMid,
+                                            palette.wallpaperScrimBottom,
+                                        ),
+                                    ),
+                                ),
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Brush.verticalGradient(palette.gradient)),
+                    )
+                }
+            }
             AnimatedContent(
                 targetState = state.screen,
                 transitionSpec = { pageTransition(forward = targetState == LauncherScreen.SETTINGS) },
@@ -112,6 +160,8 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                         onSortModeChange = viewModel::setSortMode,
                         onThemeModeChange = viewModel::setThemeMode,
                         onBackgroundChange = viewModel::setBackground,
+                        onPickWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
+                        onClearWallpaper = { viewModel.setWallpaper(null) },
                     )
                 }
             }

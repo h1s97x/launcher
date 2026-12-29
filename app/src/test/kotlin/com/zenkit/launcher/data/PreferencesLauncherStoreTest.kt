@@ -36,6 +36,7 @@ class PreferencesLauncherStoreTest {
             iconSize = IconSize.SMALL,
             sortMode = SortMode.NAME,
             background = BackgroundPreset.MINT,
+            wallpaperUri = "content://media/external/images/media/42",
             dockPackages = listOf("com.android.settings"),
             dockInitialized = true,
         )
