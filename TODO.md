@@ -1,5 +1,26 @@
 # TODO
 
+## ColorOS 风格升级与图片壁纸（未发版）
+
+### 已完成并验证（JVM 单测 + 构建）
+
+- [x] `:app:testDebugUnitTest` 全绿（42 个用例，0 失败 / 0 错误 / 0 跳过；较 0.1.0 新增 5 个：设置编解码 v2 与 v1 兼容、缺字段回退、壁纸 URI 收敛、ViewModel 壁纸持久化与渐变切换清除/读取失败提示）
+- [x] `:app:assembleDebug` 产出 `app/build/outputs/apk/debug/app-debug.apk`，10,774,004 字节（约 10.28 MiB），sha256 `75984d2e77f2365b8d55478808dc51167118b017e77457d724755ff77804205b`
+- [x] `aapt2 dump badging` 复核：package=`com.zenkit.launcher`、versionCode=`1`、versionName=`0.1.0`、仅 `QUERY_ALL_PACKAGES` / `REQUEST_DELETE_PACKAGES` 与 AndroidX 自动生成的 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，无 `INTERNET` 与存储权限
+- [x] 设置存储升级为 `launcher-settings|2`（新增 `wallpaperUri`，兼容解码 `launcher-settings|1`），`LauncherSettings.sanitized()` 负责清空空白 URI
+- [x] 图片壁纸读取失败回退渐变并提示（`WallpaperLoader` 失败回调 `LauncherMessage.WALLPAPER_FAILED`）
+
+### 本轮改动要点
+
+- ColorOS 风格 v2 视觉与动效：Material 3 配色层次、圆角与等宽数字排版、按压回弹 / 水波纹 / 触感反馈、列表错峰入场、视图切换淡入缩放、页面滑动过渡、空态与加载态、底部提示条与长按面板升级
+- 图片壁纸：`ACTION_OPEN_DOCUMENT` 选图并持久化只读 URI 权限，IO 线程解码并限制最长边 2400 像素，与 5 套渐变二选一，深浅色各一套遮罩
+- 沿用既有回桌面自动刷新应用列表与底栏清理逻辑
+
+### 未验证 / 受环境限制（按约定本轮不开模拟器）
+
+- 图片壁纸选择链路（系统文件选择器、持久化 URI 权限、解码裁剪、失败回退提示）、ColorOS 风格动效观感与帧率、深浅色 / 图片壁纸遮罩的实际渲染效果仅通过代码、JVM 单测与构建验证，待统一安排上机实测
+- 真机、Android 8–15 低版本、平板 / 横屏 / 折叠屏与大字体、读屏无障碍仍未验证
+
 ## 0.1.0 交付核对
 
 ### 已完成并验证（JVM 单测 + 构建）
@@ -44,7 +65,7 @@
 
 ## 后续迭代候选
 
-- [ ] 图片壁纸：`ACTION_OPEN_DOCUMENT` 选图并持久化 URI 权限，渐变与图片二选一
+- [x] 图片壁纸：`ACTION_OPEN_DOCUMENT` 选图并持久化 URI 权限，渐变与图片二选一（本轮已完成，待上机实测）
 - [ ] 多主屏页 + 页面指示器 + 拖拽排序
 - [ ] 应用文件夹、应用重命名、隐藏应用
 - [ ] 小组件（AppWidgetHost）
