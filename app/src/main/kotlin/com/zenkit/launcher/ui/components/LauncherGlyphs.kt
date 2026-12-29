@@ -4,7 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -130,5 +132,71 @@ fun TrashGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.cu
         drawPath(body, tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawLine(tint, p(10.2f, 10.6f), p(10.5f, 17f), sw * 0.85f, StrokeCap.Round)
         drawLine(tint, p(13.8f, 10.6f), p(13.5f, 17f), sw * 0.85f, StrokeCap.Round)
+    }
+}
+
+/** 应用网格图标：2×2 圆角方块（空态使用）。 */
+@Composable
+fun AppsGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        val cell = 6.4f * u
+        val radius = CornerRadius(2.4f * u, 2.4f * u)
+        val starts = listOf(
+            Offset(4.4f * u, 4.4f * u),
+            Offset(13.2f * u, 4.4f * u),
+            Offset(4.4f * u, 13.2f * u),
+            Offset(13.2f * u, 13.2f * u),
+        )
+        starts.forEach { topLeft ->
+            drawRoundRect(
+                color = tint,
+                topLeft = topLeft,
+                size = Size(cell, cell),
+                cornerRadius = radius,
+                style = Stroke(sw),
+            )
+        }
+    }
+}
+
+/** 对勾图标：渐变预设选中标记。 */
+@Composable
+fun CheckGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 2.4f * u
+        val path = Path().apply {
+            moveTo(5.5f * u, 12.4f * u)
+            lineTo(10.2f * u, 17f * u)
+            lineTo(18.6f * u, 7.4f * u)
+        }
+        drawPath(path, tint, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** 图片图标：圆角相框 + 太阳 + 山形（选择图片按钮）。 */
+@Composable
+fun ImageGlyph(modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val sw = 1.9f * u
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(3.6f * u, 5f * u),
+            size = Size(16.8f * u, 14f * u),
+            cornerRadius = CornerRadius(3f * u, 3f * u),
+            style = Stroke(sw),
+        )
+        drawCircle(tint, radius = 1.5f * u, center = Offset(8.6f * u, 9.4f * u))
+        val ridge = Path().apply {
+            moveTo(5.6f * u, 17f * u)
+            lineTo(10.2f * u, 12.6f * u)
+            lineTo(13.2f * u, 15.4f * u)
+            lineTo(15.8f * u, 12.8f * u)
+            lineTo(18.4f * u, 16f * u)
+        }
+        drawPath(ridge, tint, style = Stroke(1.7f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }

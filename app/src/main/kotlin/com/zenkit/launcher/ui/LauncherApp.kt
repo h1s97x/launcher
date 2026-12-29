@@ -3,18 +3,14 @@ package com.zenkit.launcher.ui
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,8 +35,9 @@ import com.zenkit.launcher.ui.components.AppActionSheet
 import com.zenkit.launcher.ui.screen.HomeScreen
 import com.zenkit.launcher.ui.screen.SettingsScreen
 import com.zenkit.launcher.ui.theme.LauncherDesign
-import com.zenkit.launcher.ui.theme.LauncherMotion
+import com.zenkit.launcher.ui.theme.LauncherSmallShape
 import com.zenkit.launcher.ui.theme.LauncherTheme
+import com.zenkit.launcher.ui.theme.pageTransition
 
 /** 桌面根组件：主题解析、屏幕切换动效、全局提示与长按操作面板。 */
 @Composable
@@ -85,6 +82,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
 
     LauncherTheme(darkTheme = darkTheme, background = state.settings.background) {
         val palette = LauncherDesign.palette
+        val colors = MaterialTheme.colorScheme
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -92,13 +90,7 @@ fun LauncherApp(viewModel: LauncherViewModel) {
         ) {
             AnimatedContent(
                 targetState = state.screen,
-                transitionSpec = {
-                    val forward = targetState == LauncherScreen.SETTINGS
-                    val spec = tween<androidx.compose.ui.unit.IntOffset>(LauncherMotion.SCREEN_DURATION_MS)
-                    val fadeSpec = tween<Float>(LauncherMotion.SCREEN_DURATION_MS)
-                    (slideInHorizontally(spec) { width -> if (forward) width else -width / 3 } + fadeIn(fadeSpec)) togetherWith
-                        (slideOutHorizontally(spec) { width -> if (forward) -width / 3 else width } + fadeOut(fadeSpec))
-                },
+                transitionSpec = { pageTransition(forward = targetState == LauncherScreen.SETTINGS) },
                 label = "launcherScreen",
                 modifier = Modifier.fillMaxSize(),
             ) { screen ->
@@ -129,7 +121,14 @@ fun LauncherApp(viewModel: LauncherViewModel) {
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, bottom = 92.dp),
-            )
+            ) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    shape = LauncherSmallShape,
+                    containerColor = colors.inverseSurface,
+                    contentColor = colors.inverseOnSurface,
+                )
+            }
             val selected = state.selectedApp
             if (selected != null) {
                 AppActionSheet(

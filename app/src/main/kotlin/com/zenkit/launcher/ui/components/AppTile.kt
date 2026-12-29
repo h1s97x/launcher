@@ -2,7 +2,6 @@ package com.zenkit.launcher.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -29,8 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +44,7 @@ import com.zenkit.launcher.domain.AppEntry
 import com.zenkit.launcher.ui.theme.LauncherDesign
 import com.zenkit.launcher.ui.theme.LauncherMotion
 
-/** 应用图标：有真实图标时裁切铺满，否则用主色渐变 + 首字母兜底。 */
+/** 应用图标：有真实图标时裁切铺满，否则用橙色渐变 + 首字母兜底。 */
 @Composable
 fun AppIcon(
     app: AppEntry,
@@ -69,10 +70,11 @@ fun AppIcon(
             )
         } else {
             val colors = MaterialTheme.colorScheme
+            val fallbackEnd = if (palette.isDark) Color(0xFFE9822D) else Color(0xFFED7B14)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Brush.linearGradient(listOf(colors.primary, colors.secondary))),
+                    .background(Brush.linearGradient(listOf(colors.primary, fallbackEnd))),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -87,7 +89,7 @@ fun AppIcon(
 }
 
 /**
- * 桌面网格中的应用方块：入场时逐个淡入上移 + 弹性放大，按压时回缩并扩散水波纹。
+ * 桌面网格中的应用方块：入场时按索引错峰淡入上移 + 轻微放大，按压时回弹回缩并扩散水波纹。
  * 单击启动，长按弹出操作面板（应用信息 / 卸载 / 固定到底栏）。
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -100,13 +102,12 @@ fun AppTile(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = LauncherDesign.palette
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (pressed) LauncherMotion.PRESS_SCALE else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
+        animationSpec = LauncherMotion.pressSpring,
         label = "appTilePress",
     )
     val enter = remember(app.key) { Animatable(0f) }
@@ -114,22 +115,26 @@ fun AppTile(
         enter.animateTo(
             targetValue = 1f,
             animationSpec = tween(
-                durationMillis = LauncherMotion.ENTER_DURATION_MS,
-                delayMillis = (index.coerceAtMost(LauncherMotion.MAX_STAGGER_INDEX) * LauncherMotion.ENTER_STAGGER_MS).toInt(),
+                durationMillis = LauncherMotion.ENTER_MILLIS,
+                delayMillis = (index.coerceAtMost(LauncherMotion.MAX_STAGGER_INDEX) * LauncherMotion.ENTER_STAGGER_MILLIS).toInt(),
+                easing = LauncherMotion.enterEasing,
             ),
         )
     }
     Column(
         modifier = modifier
             .graphicsLayer {
-                alpha = enter.value
-                translationY = (1f - enter.value) * 14.dp.toPx()
-                scaleX = pressScale
-                scaleY = pressScale
+                val progress = enter.value
+                alpha = progress
+                translationY = (1f - progress) * 14.dp.toPx()
+                val scale = pressScale * (0.92f + 0.08f * progress)
+                scaleX = scale
+                scaleY = scale
             }
             .combinedClickable(
                 interactionSource = interaction,
-                indication = ripple(bounded = false, radius = 38.dp),
+                indication = ripple(bounded = false, radius = 42.dp),
+                role = Role.Button,
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
@@ -143,6 +148,7 @@ fun AppTile(
             text = app.label,
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurface,
+            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

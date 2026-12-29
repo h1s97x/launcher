@@ -1,5 +1,20 @@
 package com.zenkit.launcher.ui.theme
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -17,22 +32,56 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.zenkit.common.designsystem.ZenKitColors
 import com.zenkit.launcher.domain.BackgroundPreset
 
-/** 与 ZenKit 其他应用一致的大圆角体系。 */
+/** 与 ZenKit v2 一致的大圆角体系：卡片 24dp、托盘 30dp、小控件 16dp。 */
 val LauncherCardShape = RoundedCornerShape(24.dp)
 val LauncherLargeShape = RoundedCornerShape(30.dp)
 val LauncherSmallShape = RoundedCornerShape(16.dp)
 val LauncherPillShape = RoundedCornerShape(percent = 50)
 
+/** 全应用统一的动效节奏：页面轻快、按压回弹紧致、列表错峰入场。 */
 object LauncherMotion {
-    const val PRESS_SCALE = 0.90f
-    const val ENTER_DURATION_MS = 320
-    const val ENTER_STAGGER_MS = 26L
+    const val PAGE_MILLIS = 300
+    const val VIEW_MILLIS = 260
+    const val SCREEN_MILLIS = 320
+    const val ENTER_MILLIS = 300
+    const val ENTER_STAGGER_MILLIS = 26L
     const val MAX_STAGGER_INDEX = 12
-    const val SCREEN_DURATION_MS = 260
+    const val PRESS_SCALE = 0.90f
+    const val DOCK_PRESS_SCALE = 0.88f
+    const val BUTTON_PRESS_SCALE = 0.96f
+
+    val enterEasing: Easing = FastOutSlowInEasing
+    val exitEasing: Easing = FastOutLinearInEasing
+    val fadeIn: FiniteAnimationSpec<Float> = tween(durationMillis = 210, easing = LinearOutSlowInEasing)
+    val fadeOut: FiniteAnimationSpec<Float> = tween(durationMillis = 150, easing = FastOutLinearInEasing)
+    val pressSpring = spring<Float>(dampingRatio = 0.62f, stiffness = 1100f, visibilityThreshold = 0.001f)
+    val settleSpring = spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 420f)
 }
 
+/** 内容区切换（加载 / 空态 / 网格）：淡入并轻放大，避免硬切。 */
+fun viewSwitchTransition(): ContentTransform =
+    (fadeIn(LauncherMotion.fadeIn) +
+        scaleIn(initialScale = 0.985f, animationSpec = tween(LauncherMotion.VIEW_MILLIS, easing = LauncherMotion.enterEasing))) togetherWith
+        fadeOut(LauncherMotion.fadeOut)
+
+/** 页面切换：按前进 / 返回方向水平滑入滑出，配合淡入淡出。 */
+fun pageTransition(forward: Boolean): ContentTransform {
+    val dir = if (forward) 1 else -1
+    return (slideInHorizontally(
+        animationSpec = tween(LauncherMotion.PAGE_MILLIS, easing = LauncherMotion.enterEasing),
+    ) { width -> dir * width / 4 } + fadeIn(LauncherMotion.fadeIn)) togetherWith
+        (slideOutHorizontally(
+            animationSpec = tween(LauncherMotion.PAGE_MILLIS - 40, easing = LauncherMotion.exitEasing),
+        ) { width -> -dir * width / 5 } + fadeOut(tween(140, easing = LauncherMotion.exitEasing)))
+}
+
+/**
+ * 桌面扩展色板：沿用 ZenKit 暖灰 + 橙色主色，补充满 tonal 层次、语义色与壁纸可读性遮罩。
+ * 渐变背景随预设切换，卡片、控件、文字与强调色统一来自这里，深浅色各一套。
+ */
 @Immutable
 data class LauncherPalette(
     val isDark: Boolean,
@@ -42,9 +91,24 @@ data class LauncherPalette(
     val dock: Color,
     val dockBorder: Color,
     val mutedText: Color,
+    val faintText: Color,
     val divider: Color,
     val innerTile: Color,
     val glow: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val accentSoft: Color,
+    val onAccentSoft: Color,
+    val error: Color,
+    val errorSoft: Color,
+    val success: Color,
+    val successSoft: Color,
+    val outline: Color,
+    val scrim: Color,
+    val wallpaperScrimTop: Color,
+    val wallpaperScrimMid: Color,
+    val wallpaperScrimBottom: Color,
+    val text: Color,
 )
 
 /** 各背景预设的三段纵向渐变（浅色 / 深色各一套）。 */
@@ -84,89 +148,166 @@ private fun paletteFor(preset: BackgroundPreset, dark: Boolean): LauncherPalette
     LauncherPalette(
         isDark = true,
         gradient = backgroundColors(preset, true),
-        card = Color(0xFF17191F),
-        cardBorder = Color(0xFF2A2E38),
-        dock = Color(0xE617191F),
-        dockBorder = Color(0xFF2A2E38),
-        mutedText = Color(0xFF9AA0AC),
-        divider = Color(0xFF23262E),
-        innerTile = Color(0xFF23262C),
-        glow = Color(0x6679A2FF),
+        card = ZenKitColors.DarkSurface,
+        cardBorder = Color(0xFF3B3B41),
+        dock = Color(0xEB2A2A2D),
+        dockBorder = Color(0xFF3B3B41),
+        mutedText = Color(0xFFB2B3B9),
+        faintText = Color(0xFF94959B),
+        divider = Color(0xFF3B3B41),
+        innerTile = Color(0xFF212125),
+        glow = Color(0x66FF9A45),
+        accent = ZenKitColors.DarkAccent,
+        onAccent = Color(0xFF231300),
+        accentSoft = Color(0xFF4A3019),
+        onAccentSoft = Color(0xFFFFC38F),
+        error = Color(0xFFFF8A80),
+        errorSoft = Color(0xFF4A1F1C),
+        success = Color(0xFF7ADFA8),
+        successSoft = Color(0xFF1D3A2A),
+        outline = Color(0xFF4A4B52),
+        scrim = Color(0x99000000),
+        wallpaperScrimTop = Color(0xB3000000),
+        wallpaperScrimMid = Color(0x80000000),
+        wallpaperScrimBottom = Color(0xA6000000),
+        text = ZenKitColors.DarkText,
     )
 } else {
     LauncherPalette(
         isDark = false,
         gradient = backgroundColors(preset, false),
-        card = Color(0xF2FFFFFF),
-        cardBorder = Color(0x14121418),
-        dock = Color(0xE6FFFFFF),
-        dockBorder = Color(0x14121418),
-        mutedText = Color(0xFF6E7480),
-        divider = Color(0xFFEDEFF3),
-        innerTile = Color(0xFFF1F4F8),
-        glow = Color(0x552E6BE6),
+        card = ZenKitColors.LightSurface,
+        cardBorder = Color(0xFFE4E6E9),
+        dock = Color(0xF0FFFFFF),
+        dockBorder = Color(0xFFE4E6E9),
+        mutedText = Color(0xFF62646A),
+        faintText = Color(0xFF7A7C82),
+        divider = Color(0xFFE4E6E9),
+        innerTile = Color(0xFFF2F3F5),
+        glow = Color(0x55FE8B28),
+        accent = ZenKitColors.Accent,
+        onAccent = Color(0xFF231300),
+        accentSoft = Color(0xFFFFEFE0),
+        onAccentSoft = Color(0xFF964400),
+        error = Color(0xFFBA1A1A),
+        errorSoft = Color(0xFFFFE4E1),
+        success = Color(0xFF1D7A4C),
+        successSoft = Color(0xFFE1F4E9),
+        outline = Color(0xFFC5C8CD),
+        scrim = Color(0x66000000),
+        wallpaperScrimTop = Color(0x99FFFFFF),
+        wallpaperScrimMid = Color(0x73FFFFFF),
+        wallpaperScrimBottom = Color(0xA6FFFFFF),
+        text = ZenKitColors.LightText,
     )
 }
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF2E6BE6),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE1EBFF),
-    onPrimaryContainer = Color(0xFF0D2C6B),
-    secondary = Color(0xFF4C82F0),
-    onSecondary = Color(0xFFFFFFFF),
-    background = Color(0xFFF2F3F6),
-    onBackground = Color(0xFF121418),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF121418),
-    surfaceVariant = Color(0xFFF2F4F7),
-    onSurfaceVariant = Color(0xFF6C7280),
-    outline = Color(0xFFD9DCE3),
-    outlineVariant = Color(0xFFEAECF0),
-    error = Color(0xFFE5484D),
-    onError = Color(0xFFFFFFFF),
-)
+private fun launcherColorScheme(p: LauncherPalette) = if (p.isDark) {
+    darkColorScheme(
+        primary = p.accent,
+        onPrimary = p.onAccent,
+        primaryContainer = p.accentSoft,
+        onPrimaryContainer = p.onAccentSoft,
+        secondary = p.mutedText,
+        onSecondary = p.card,
+        secondaryContainer = p.innerTile,
+        onSecondaryContainer = p.text,
+        tertiary = p.success,
+        onTertiary = Color(0xFF062015),
+        tertiaryContainer = p.successSoft,
+        onTertiaryContainer = p.success,
+        background = p.gradient[0],
+        onBackground = p.text,
+        surface = p.card,
+        onSurface = p.text,
+        surfaceVariant = p.innerTile,
+        onSurfaceVariant = p.mutedText,
+        surfaceContainerLowest = Color(0xFF1A1A1D),
+        surfaceContainerLow = Color(0xFF222226),
+        surfaceContainer = p.card,
+        surfaceContainerHigh = Color(0xFF333338),
+        surfaceContainerHighest = Color(0xFF3C3C43),
+        surfaceDim = Color(0xFF161619),
+        surfaceBright = Color(0xFF3A3A40),
+        outline = p.outline,
+        outlineVariant = p.divider,
+        error = p.error,
+        onError = Color(0xFF3B0906),
+        errorContainer = p.errorSoft,
+        onErrorContainer = p.error,
+        scrim = p.scrim,
+        inverseSurface = p.text,
+        inverseOnSurface = Color(0xFF1D1D1D),
+        inversePrimary = p.accent,
+        surfaceTint = p.accent,
+    )
+} else {
+    lightColorScheme(
+        primary = p.accent,
+        onPrimary = p.onAccent,
+        primaryContainer = p.accentSoft,
+        onPrimaryContainer = p.onAccentSoft,
+        secondary = p.mutedText,
+        onSecondary = p.card,
+        secondaryContainer = p.innerTile,
+        onSecondaryContainer = p.text,
+        tertiary = p.success,
+        onTertiary = Color.White,
+        tertiaryContainer = p.successSoft,
+        onTertiaryContainer = p.success,
+        background = p.gradient[0],
+        onBackground = p.text,
+        surface = p.card,
+        onSurface = p.text,
+        surfaceVariant = p.innerTile,
+        onSurfaceVariant = p.mutedText,
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF7F7F9),
+        surfaceContainer = p.card,
+        surfaceContainerHigh = Color(0xFFECEDEF),
+        surfaceContainerHighest = Color(0xFFE5E6E9),
+        surfaceDim = Color(0xFFE3E4E6),
+        surfaceBright = Color(0xFFFFFFFF),
+        outline = p.outline,
+        outlineVariant = p.divider,
+        error = p.error,
+        onError = Color.White,
+        errorContainer = p.errorSoft,
+        onErrorContainer = p.error,
+        scrim = p.scrim,
+        inverseSurface = Color(0xFF2A2A2D),
+        inverseOnSurface = Color(0xFFF5F5F5),
+        inversePrimary = p.accent,
+        surfaceTint = p.accent,
+    )
+}
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF79A2FF),
-    onPrimary = Color(0xFF0A1B3F),
-    primaryContainer = Color(0xFF1C3059),
-    onPrimaryContainer = Color(0xFFDCE7FF),
-    secondary = Color(0xFF8FB0FF),
-    onSecondary = Color(0xFF0A1B3F),
-    background = Color(0xFF0D0F13),
-    onBackground = Color(0xFFF2F3F6),
-    surface = Color(0xFF17191F),
-    onSurface = Color(0xFFF2F3F6),
-    surfaceVariant = Color(0xFF22252D),
-    onSurfaceVariant = Color(0xFF9AA0AC),
-    outline = Color(0xFF3A3F4B),
-    outlineVariant = Color(0xFF262A33),
-    error = Color(0xFFFF6B6F),
-    onError = Color(0xFF2A0505),
-)
+private fun tabular(style: TextStyle) = style.copy(fontFeatureSettings = "tnum")
 
 private val LauncherTypography = Typography(
-    headlineMedium = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
-    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
-    bodySmall = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium),
+    headlineMedium = tabular(
+        TextStyle(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp),
+    ),
+    titleLarge = tabular(TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)),
+    titleMedium = tabular(TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)),
+    titleSmall = tabular(TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)),
+    bodyLarge = tabular(TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal)),
+    bodyMedium = tabular(TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)),
+    bodySmall = tabular(TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)),
+    labelLarge = tabular(TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)),
+    labelMedium = tabular(TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)),
+    labelSmall = tabular(TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)),
 )
 
 private val LauncherShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(20.dp),
     large = LauncherCardShape,
     extraLarge = LauncherLargeShape,
 )
 
-/** 桌面主题：随背景预设变化的渐变底色 + 白色半透明卡片，深浅色同源切换。 */
+/** 桌面主题：随背景预设变化的渐变底色 + 白色卡片 + ZenKit 橙色强调色，深浅色同源切换。 */
 @Composable
 fun LauncherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -176,7 +317,7 @@ fun LauncherTheme(
     val palette = paletteFor(background, darkTheme)
     CompositionLocalProvider(LocalLauncherPalette provides palette) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = launcherColorScheme(palette),
             shapes = LauncherShapes,
             typography = LauncherTypography,
             content = content,

@@ -1,8 +1,8 @@
 package com.zenkit.launcher.ui.screen
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,18 +21,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,14 +48,18 @@ import com.zenkit.launcher.domain.SortMode
 import com.zenkit.launcher.domain.ThemeMode
 import com.zenkit.launcher.ui.LauncherUiState
 import com.zenkit.launcher.ui.components.BackGlyph
+import com.zenkit.launcher.ui.components.CheckGlyph
 import com.zenkit.launcher.ui.components.CircleIconButton
 import com.zenkit.launcher.ui.components.InfoRow
 import com.zenkit.launcher.ui.components.LauncherCard
 import com.zenkit.launcher.ui.components.SectionLabel
 import com.zenkit.launcher.ui.components.SegmentedControl
+import com.zenkit.launcher.ui.components.StaggerReveal
+import com.zenkit.launcher.ui.components.pressable
 import com.zenkit.launcher.ui.descRes
 import com.zenkit.launcher.ui.labelRes
 import com.zenkit.launcher.ui.theme.LauncherDesign
+import com.zenkit.launcher.ui.theme.LauncherMotion
 import com.zenkit.launcher.ui.theme.backgroundColors
 
 /** 设置页：网格列数、图标大小、默认排序、深浅色、渐变背景、底栏说明与关于信息。 */
@@ -70,166 +75,191 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val settings = state.settings
+    val palette = LauncherDesign.palette
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 28.dp),
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircleIconButton(
-                    contentDescription = stringResource(R.string.action_back),
-                    onClick = onBack,
-                ) { tint -> BackGlyph(Modifier.size(20.dp), tint) }
-                Spacer(Modifier.width(14.dp))
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        item { SectionLabel(stringResource(R.string.settings_section_layout)) }
-        item {
-            LauncherCard {
-                SettingTitle(
-                    title = stringResource(R.string.settings_grid_title),
-                    desc = stringResource(R.string.settings_grid_desc),
-                )
-                Spacer(Modifier.height(10.dp))
-                SegmentedControl(
-                    options = (MIN_GRID_COLUMNS..MAX_GRID_COLUMNS).map {
-                        stringResource(R.string.grid_columns_option, it)
-                    },
-                    selectedIndex = settings.gridColumns - MIN_GRID_COLUMNS,
-                    onSelect = { onGridColumnsChange(MIN_GRID_COLUMNS + it) },
-                )
-                Spacer(Modifier.height(16.dp))
-                SettingTitle(
-                    title = stringResource(R.string.settings_icon_size_title),
-                    desc = stringResource(R.string.settings_icon_size_desc),
-                )
-                Spacer(Modifier.height(10.dp))
-                SegmentedControl(
-                    options = IconSize.entries.map { stringResource(it.labelRes()) },
-                    selectedIndex = settings.iconSize.ordinal,
-                    onSelect = { onIconSizeChange(IconSize.entries[it]) },
-                )
-                Spacer(Modifier.height(16.dp))
-                SettingTitle(
-                    title = stringResource(R.string.settings_sort_title),
-                    desc = stringResource(settings.sortMode.descRes()),
-                )
-                Spacer(Modifier.height(10.dp))
-                SegmentedControl(
-                    options = SortMode.entries.map { stringResource(it.labelRes()) },
-                    selectedIndex = settings.sortMode.ordinal,
-                    onSelect = { onSortModeChange(SortMode.entries[it]) },
-                )
-            }
-        }
-        item { SectionLabel(stringResource(R.string.settings_section_appearance)) }
-        item {
-            LauncherCard {
-                SettingTitle(
-                    title = stringResource(R.string.settings_theme_title),
-                    desc = stringResource(R.string.settings_theme_desc),
-                )
-                Spacer(Modifier.height(10.dp))
-                SegmentedControl(
-                    options = ThemeMode.entries.map { stringResource(it.labelRes()) },
-                    selectedIndex = settings.themeMode.ordinal,
-                    onSelect = { onThemeModeChange(ThemeMode.entries[it]) },
-                )
-                Spacer(Modifier.height(16.dp))
-                SettingTitle(
-                    title = stringResource(R.string.settings_background_title),
-                    desc = stringResource(R.string.settings_background_desc),
-                )
-                Spacer(Modifier.height(12.dp))
-                BackgroundPicker(
-                    selected = settings.background,
-                    onSelect = onBackgroundChange,
-                )
-            }
-        }
-        item { SectionLabel(stringResource(R.string.settings_section_dock)) }
-        item {
-            LauncherCard {
-                Text(
-                    text = stringResource(R.string.settings_dock_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        R.string.settings_dock_desc,
-                        settings.dockPackages.size,
-                        MAX_DOCK_ITEMS,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LauncherDesign.palette.mutedText,
-                )
-                if (state.dockApps.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
+        item(key = "header") {
+            StaggerReveal(index = 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleIconButton(
+                        contentDescription = stringResource(R.string.action_back),
+                        onClick = onBack,
+                    ) { tint -> BackGlyph(Modifier.size(20.dp), tint) }
+                    Spacer(Modifier.width(14.dp))
                     Text(
-                        text = state.dockApps.joinToString(" · ") { it.label },
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = stringResource(R.string.settings_title),
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
         }
-        item { SectionLabel(stringResource(R.string.settings_section_about)) }
-        item {
-            LauncherCard {
-                InfoRow(
-                    label = stringResource(R.string.settings_about_name),
-                    value = stringResource(R.string.app_name),
-                )
-                InfoRow(
-                    label = stringResource(R.string.settings_about_version),
-                    value = BuildConfig.VERSION_NAME,
-                )
-                InfoRow(
-                    label = stringResource(R.string.settings_about_package),
-                    value = BuildConfig.APPLICATION_ID,
-                )
+        item(key = "section_layout") {
+            StaggerReveal(index = 1) { SectionLabel(stringResource(R.string.settings_section_layout)) }
+        }
+        item(key = "card_layout") {
+            StaggerReveal(index = 2) {
+                LauncherCard {
+                    SettingTitle(
+                        title = stringResource(R.string.settings_grid_title),
+                        desc = stringResource(R.string.settings_grid_desc),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedControl(
+                        options = (MIN_GRID_COLUMNS..MAX_GRID_COLUMNS).map {
+                            stringResource(R.string.grid_columns_option, it)
+                        },
+                        selectedIndex = settings.gridColumns - MIN_GRID_COLUMNS,
+                        onSelect = { onGridColumnsChange(MIN_GRID_COLUMNS + it) },
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    SettingTitle(
+                        title = stringResource(R.string.settings_icon_size_title),
+                        desc = stringResource(R.string.settings_icon_size_desc),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedControl(
+                        options = IconSize.entries.map { stringResource(it.labelRes()) },
+                        selectedIndex = settings.iconSize.ordinal,
+                        onSelect = { onIconSizeChange(IconSize.entries[it]) },
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    SettingTitle(
+                        title = stringResource(R.string.settings_sort_title),
+                        desc = stringResource(settings.sortMode.descRes()),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedControl(
+                        options = SortMode.entries.map { stringResource(it.labelRes()) },
+                        selectedIndex = settings.sortMode.ordinal,
+                        onSelect = { onSortModeChange(SortMode.entries[it]) },
+                    )
+                }
             }
         }
-        item {
-            Spacer(Modifier.height(12.dp))
-            LauncherCard {
-                Text(
-                    text = stringResource(R.string.settings_privacy_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.settings_privacy_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LauncherDesign.palette.mutedText,
-                )
+        item(key = "section_appearance") {
+            StaggerReveal(index = 3) { SectionLabel(stringResource(R.string.settings_section_appearance)) }
+        }
+        item(key = "card_appearance") {
+            StaggerReveal(index = 4) {
+                LauncherCard {
+                    SettingTitle(
+                        title = stringResource(R.string.settings_theme_title),
+                        desc = stringResource(R.string.settings_theme_desc),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedControl(
+                        options = ThemeMode.entries.map { stringResource(it.labelRes()) },
+                        selectedIndex = settings.themeMode.ordinal,
+                        onSelect = { onThemeModeChange(ThemeMode.entries[it]) },
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = palette.divider, thickness = 1.dp)
+                    Spacer(Modifier.height(16.dp))
+                    SettingTitle(
+                        title = stringResource(R.string.settings_background_title),
+                        desc = stringResource(R.string.settings_background_desc),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    BackgroundPicker(
+                        selected = settings.background,
+                        onSelect = onBackgroundChange,
+                    )
+                }
             }
         }
-        item {
+        item(key = "section_dock") {
+            StaggerReveal(index = 5) { SectionLabel(stringResource(R.string.settings_section_dock)) }
+        }
+        item(key = "card_dock") {
+            StaggerReveal(index = 6) {
+                LauncherCard {
+                    Text(
+                        text = stringResource(R.string.settings_dock_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.settings_dock_desc,
+                            settings.dockPackages.size,
+                            MAX_DOCK_ITEMS,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.mutedText,
+                    )
+                    if (state.dockApps.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = state.dockApps.joinToString(" · ") { it.label },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+        item(key = "section_about") {
+            StaggerReveal(index = 7) { SectionLabel(stringResource(R.string.settings_section_about)) }
+        }
+        item(key = "card_about") {
+            StaggerReveal(index = 8) {
+                LauncherCard {
+                    InfoRow(
+                        label = stringResource(R.string.settings_about_name),
+                        value = stringResource(R.string.app_name),
+                    )
+                    InfoRow(
+                        label = stringResource(R.string.settings_about_version),
+                        value = BuildConfig.VERSION_NAME,
+                    )
+                    InfoRow(
+                        label = stringResource(R.string.settings_about_package),
+                        value = BuildConfig.APPLICATION_ID,
+                    )
+                }
+            }
+        }
+        item(key = "card_privacy") {
             Spacer(Modifier.height(12.dp))
-            LauncherCard {
-                Text(
-                    text = stringResource(R.string.settings_permission_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.settings_permission_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LauncherDesign.palette.mutedText,
-                )
+            StaggerReveal(index = 8) {
+                LauncherCard {
+                    Text(
+                        text = stringResource(R.string.settings_privacy_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_privacy_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.mutedText,
+                    )
+                }
+            }
+        }
+        item(key = "card_permission") {
+            Spacer(Modifier.height(12.dp))
+            StaggerReveal(index = 8) {
+                LauncherCard {
+                    Text(
+                        text = stringResource(R.string.settings_permission_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_permission_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.mutedText,
+                    )
+                }
             }
         }
     }
@@ -254,7 +284,7 @@ private fun SettingTitle(title: String, desc: String) {
 
 @Composable
 private fun BackgroundPicker(
-    selected: BackgroundPreset,
+    selected: BackgroundPreset?,
     onSelect: (BackgroundPreset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -264,26 +294,38 @@ private fun BackgroundPicker(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         BackgroundPreset.entries.forEach { preset ->
             val isSelected = preset == selected
             val label = stringResource(preset.labelRes())
+            val swatchScale by animateFloatAsState(
+                targetValue = if (isSelected) 1.04f else 1f,
+                animationSpec = LauncherMotion.settleSpring,
+                label = "presetScale",
+            )
             Column(
                 modifier = Modifier
-                    .width(64.dp)
-                    .clip(RoundedCornerShape16)
-                    .clickable(role = Role.RadioButton) { onSelect(preset) }
-                    .semantics {
-                        this.selected = isSelected
-                        contentDescription = label
-                    }
-                    .padding(vertical = 4.dp),
+                    .width(68.dp)
+                    .pressable(
+                        onClick = { onSelect(preset) },
+                        shape = RoundedCornerShape(18.dp),
+                        backgroundColor = if (isSelected) palette.accentSoft else androidx.compose.ui.graphics.Color.Transparent,
+                        pressedScale = 0.94f,
+                        role = Role.RadioButton,
+                        selected = isSelected,
+                        contentDescription = label,
+                    )
+                    .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     modifier = Modifier
                         .size(52.dp)
+                        .graphicsLayer {
+                            scaleX = swatchScale
+                            scaleY = swatchScale
+                        }
                         .clip(CircleShape)
                         .background(Brush.linearGradient(backgroundColors(preset, palette.isDark)))
                         .border(
@@ -291,12 +333,25 @@ private fun BackgroundPicker(
                             color = if (isSelected) colors.primary else palette.cardBorder,
                             shape = CircleShape,
                         ),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSelected) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(palette.card),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CheckGlyph(modifier = Modifier.size(13.dp), tint = colors.primary)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (isSelected) colors.primary else palette.mutedText,
+                    color = if (isSelected) palette.onAccentSoft else palette.mutedText,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -305,5 +360,3 @@ private fun BackgroundPicker(
         }
     }
 }
-
-private val RoundedCornerShape16 = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
